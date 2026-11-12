@@ -1,6 +1,6 @@
 # Hệ Thống Quản Lý & Phân Tích Chi Phí Sinh Hoạt Phòng Trọ
 
-> Ứng dụng Website hỗ trợ quản lý chi phí sinh hoạt phòng trọ, phân chia chi phí chính xác theo thuật toán dồn số dư, theo dõi công nợ - thanh toán, thống kê định lượng với **NumPy** và trực quan hóa biểu đồ với **Matplotlib** & **Chart.js**.
+> Ứng dụng Website hỗ trợ quản lý chi phí sinh hoạt phòng trọ, phân chia chi phí chính xác theo thuật toán dồn số dư, theo dõi công nợ - thanh toán, thống kê định lượng với **NumPy** và trực quan hóa biểu đồ với **Matplotlib** & **Plotly (Dash)**.
 
 ---
 
@@ -11,7 +11,7 @@
 - **Thư viện xử lý dữ liệu & thống kê:** NumPy, Pandas
 - **Thư viện vẽ biểu đồ máy chủ:** Matplotlib (Headless Agg engine)
 - **Thư viện xuất báo cáo:** OpenPyXL (Excel), CSV UTF-8 BOM
-- **Frontend:** HTML5, CSS3 hiện đại (Design System, Dark/Light Mode, Glassmorphism), JavaScript Vanilla, Bootstrap 5, Bootstrap Icons, Chart.js
+- **Frontend (100% Python):** Dash, Dash Bootstrap Components, Plotly, CSS3 (Dark/Light Mode, Glassmorphism), Bootstrap 5, Bootstrap Icons
 
 ---
 
@@ -37,23 +37,26 @@ d:/Room_Expenses/
 │   ├── exports.py            # API Xuất báo cáo CSV & Excel (/api/export/*)
 │   └── settings.py           # API Cài đặt phòng trọ (/api/settings)
 ├── static/
-│   ├── css/
-│   │   └── style.css         # Toàn bộ giao diện tùy biến, responsive, dark/light theme
-│   └── js/
-│       ├── app.js            # Core App, Router tab, API client, Toast, Format tiền/ngày
-│       ├── dashboard.js      # UI-01: Tổng quan
-│       ├── members.js        # UI-02: Quản lý thành viên
-│       ├── expenses.js       # UI-03: Quản lý chi phí & Gợi ý chỉ số điện nước
-│       ├── bills.js          # UI-04: Hóa đơn & Chia tiền & In biên lai
-│       ├── payments.js       # UI-05: Thanh toán & Quản lý nợ
-│       ├── statistics.js     # UI-06: Thống kê & Biểu đồ tương tác
-│       ├── history.js        # UI-07: Lịch sử & Xuất file
-│       └── settings.js       # UI-08: Cài đặt phòng trọ
-├── templates/
-│   └── index.html            # Giao diện Single Page Application hoàn chỉnh
+│   └── css/
+│       └── style.css         # Toàn bộ giao diện tùy biến, responsive, dark/light theme
+├── ui/
+│   ├── __init__.py
+│   ├── helpers.py            # Định dạng tiền/ngày tiếng Việt, badges, stat cards, toast
+│   ├── layout.py             # Sidebar, Top Navbar, Global Month Picker, Theme Toggle
+│   └── pages/                # 8 màn hình giao diện thuần Python
+│       ├── dashboard.py      # UI-01: Tổng quan
+│       ├── members.py        # UI-02: Quản lý thành viên
+│       ├── expenses.py       # UI-03: Quản lý chi phí & Gợi ý chỉ số điện nước
+│       ├── bills.py          # UI-04: Hóa đơn & Chia tiền & In biên lai
+│       ├── payments.py       # UI-05: Thanh toán & Quản lý nợ
+│       ├── statistics.py     # UI-06: Thống kê & Biểu đồ tương tác + Matplotlib
+│       ├── history.py        # UI-07: Lịch sử & Xuất file CSV/Excel
+│       └── settings.py       # UI-08: Cài đặt phòng trọ
+├── ui_app.py                 # Khởi tạo Dash Web App gắn lên Flask
 ├── tests/
 │   └── test_suite.py         # Bộ kiểm thử tự động toàn diện 6 nhóm theo SRS Section 9
 ├── seed_data.py              # Script tạo dữ liệu mẫu thực tế cho các tháng 8, 9, 10, 11
+├── reset_db.py               # Script xóa sạch dữ liệu để nhập mới hoàn toàn
 ├── app.py                    # File khởi chạy ứng dụng Flask
 ├── spec.md                   # Tài liệu đặc tả yêu cầu kỹ thuật (SRS)
 └── README.md                 # Hướng dẫn cài đặt và sử dụng
