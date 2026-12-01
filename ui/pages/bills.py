@@ -5,7 +5,7 @@ from models import (
     get_bill_allocations_with_payments, get_eligible_members_for_month,
     preview_or_calculate_bill, finalize_bill, unlock_bill
 )
-from ui.helpers import format_currency, format_month, status_badge, empty_state, make_toast
+from ui.helpers import format_currency, format_month, status_badge, empty_state, make_toast, is_authenticated
 
 
 def layout():
@@ -89,7 +89,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def render_bill_page(month, _refresh, pathname):
-        if pathname != "/bills":
+        if not is_authenticated() or pathname != "/bills":
             return no_update, no_update, no_update, no_update, no_update
 
         if not month:
@@ -262,7 +262,7 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_calculate(n_clicks, month, refresh_val):
-        if not n_clicks:
+        if not n_clicks or not is_authenticated():
             return no_update, no_update
         try:
             bill = get_or_create_bill(month)
@@ -284,6 +284,8 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_finalize(open_clicks, _cancel, confirm_clicks, month, refresh_val):
+        if not is_authenticated():
+            return no_update, no_update, no_update, no_update
         trig = ctx.triggered_id
         if trig == "btn-bill-finalize" and open_clicks:
             bill = get_bill_by_month(month)
@@ -318,6 +320,8 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_unlock(open_clicks, _cancel, confirm_clicks, month, refresh_val):
+        if not is_authenticated():
+            return no_update, no_update, no_update
         trig = ctx.triggered_id
         if trig == "btn-bill-unlock" and open_clicks:
             return True, no_update, no_update

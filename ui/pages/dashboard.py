@@ -6,7 +6,7 @@ from models import (
     get_bill_allocations_with_payments, get_eligible_members_for_month
 )
 from analytics import get_statistics_data
-from ui.helpers import format_currency, format_date, format_month, status_badge, stat_card, empty_state
+from ui.helpers import format_currency, format_date, format_month, status_badge, stat_card, empty_state, is_authenticated
 
 
 def layout():
@@ -47,7 +47,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def render_dashboard(month, _refresh, pathname):
-        if pathname not in ("/", "/dashboard", None, ""):
+        if not is_authenticated() or pathname not in ("/", "/dashboard", "/login", "/register", None, ""):
             return no_update
 
         if not month:

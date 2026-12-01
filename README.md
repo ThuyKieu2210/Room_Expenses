@@ -29,6 +29,7 @@ d:/Room_Expenses/
 ├── charts.py                 # Bộ sinh ảnh biểu đồ Matplotlib (/api/charts/*.png)
 ├── routes/
 │   ├── __init__.py           # Khởi tạo API Blueprints
+│   ├── auth.py               # API Đăng ký, Đăng nhập, Đăng xuất, Đổi mật khẩu (/api/auth)
 │   ├── members.py            # API Quản lý thành viên (/api/members)
 │   ├── expenses.py           # API Khoản chi (/api/expenses)
 │   ├── bills.py              # API Hóa đơn & Chia tiền (/api/bills)
@@ -43,7 +44,8 @@ d:/Room_Expenses/
 │   ├── __init__.py
 │   ├── helpers.py            # Định dạng tiền/ngày tiếng Việt, badges, stat cards, toast
 │   ├── layout.py             # Sidebar, Top Navbar, Global Month Picker, Theme Toggle
-│   └── pages/                # 8 màn hình giao diện thuần Python
+│   └── pages/                # Các màn hình giao diện thuần Python
+│       ├── auth.py           # Đăng nhập (/login) & Đăng ký (/register)
 │       ├── dashboard.py      # UI-01: Tổng quan
 │       ├── members.py        # UI-02: Quản lý thành viên
 │       ├── expenses.py       # UI-03: Quản lý chi phí & Gợi ý chỉ số điện nước
@@ -122,6 +124,11 @@ Kết quả:
 
 | Method | Endpoint | Mô Tả |
 |---|---|---|
+| `POST` | `/api/auth/register` | Đăng ký tài khoản mới |
+| `POST` | `/api/auth/login` | Đăng nhập và tạo phiên làm việc (session) |
+| `POST` | `/api/auth/logout` | Đăng xuất khỏi hệ thống |
+| `GET` | `/api/auth/me` | Lấy thông tin người dùng đang đăng nhập |
+| `POST` | `/api/auth/change-password` | Đổi mật khẩu tài khoản hiện tại |
 | `GET` | `/api/members` | Danh sách thành viên (lọc theo trạng thái, tìm kiếm tên/SĐT) |
 | `POST` | `/api/members` | Thêm thành viên mới |
 | `PUT` | `/api/members/<id>` | Cập nhật thông tin thành viên |

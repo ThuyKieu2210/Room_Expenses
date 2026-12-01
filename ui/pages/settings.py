@@ -1,7 +1,8 @@
+from flask import session
 from dash import html, Input, Output, State, no_update
 import dash_bootstrap_components as dbc
-from models import get_all_settings, update_setting
-from ui.helpers import make_toast
+from models import get_all_settings, update_setting, change_user_password
+from ui.helpers import make_toast, is_authenticated
 
 
 def layout():
@@ -73,7 +74,7 @@ def layout():
                     ),
                 ], xs=12, lg=7),
 
-                dbc.Col(
+                dbc.Col([
                     html.Div(
                         className="custom-card",
                         children=[
@@ -92,8 +93,32 @@ def layout():
                             ]),
                         ],
                     ),
-                    xs=12, lg=5,
-                ),
+                    html.Div(
+                        className="custom-card",
+                        children=[
+                            html.Div([html.I(className="bi bi-shield-lock-fill text-primary me-2"), "Đổi mật khẩu tài khoản"], className="card-title-text mb-3"),
+                            html.Div(id="pwd-change-alert"),
+                            html.Div([
+                                dbc.Label("Mật khẩu hiện tại", className="form-label-custom"),
+                                dbc.Input(id="set-cur-password", type="password", placeholder="Nhập mật khẩu hiện tại", className="form-control-custom"),
+                            ], className="mb-3"),
+                            html.Div([
+                                dbc.Label("Mật khẩu mới", className="form-label-custom"),
+                                dbc.Input(id="set-new-password", type="password", placeholder="Ít nhất 6 ký tự", className="form-control-custom"),
+                            ], className="mb-3"),
+                            html.Div([
+                                dbc.Label("Xác nhận mật khẩu mới", className="form-label-custom"),
+                                dbc.Input(id="set-confirm-password", type="password", placeholder="Nhập lại mật khẩu mới", className="form-control-custom"),
+                            ], className="mb-3"),
+                            dbc.Button(
+                                [html.I(className="bi bi-key-fill me-2"), "Cập nhật mật khẩu"],
+                                id="btn-change-password",
+                                className="btn-secondary-custom w-100 justify-content-center",
+                                n_clicks=0,
+                            ),
+                        ],
+                    ),
+                ], xs=12, lg=5),
             ],
         ),
     ])
@@ -110,7 +135,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def load_settings(pathname):
-        if pathname != "/settings":
+        if not is_authenticated() or pathname != "/settings":
             return (no_update,) * 6
         s = get_all_settings()
         return (
@@ -135,7 +160,7 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def save_settings(n_clicks, room_name, address, rent, elec, water, internet):
-        if not n_clicks:
+        if not n_clicks or not is_authenticated():
             return no_update, no_update
         try:
             updates = {
@@ -153,3 +178,33 @@ def register_callbacks(dash_app):
         except Exception as exc:
             return no_update, make_toast(f"Lỗi khi lưu cài đặt: {exc}", "danger")
 
+    @dash_app.callback(
+        Output("pwd-change-alert", "children"),
+        Output("set-cur-password", "value"),
+        Output("set-new-password", "value"),
+        Output("set-confirm-password", "value"),
+        Output("toast-container", "children", allow_duplicate=True),
+        Input("btn-change-password", "n_clicks"),
+        State("set-cur-password", "value"),
+        State("set-new-password", "value"),
+        State("set-confirm-password", "value"),
+        prevent_initial_call=True,
+    )
+    def handle_change_password(n_clicks, cur_pw, new_pw, conf_pw):
+        if not n_clicks or not is_authenticated():
+            return no_update, no_update, no_update, no_update, no_update
+
+        if not cur_pw or not new_pw:
+            return dbc.Alert("Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.", color="danger", className="py-2 small"), no_update, no_update, no_update, no_update
+        if len(new_pw) < 6:
+            return dbc.Alert("Mật khẩu mới phải có ít nhất 6 ký tự.", color="danger", className="py-2 small"), no_update, no_update, no_update, no_update
+        if new_pw != (conf_pw or ""):
+            return dbc.Alert("Mật khẩu xác nhận không khớp.", color="danger", className="py-2 small"), no_update, no_update, no_update, no_update
+
+        try:
+            change_user_password(session["user_id"], cur_pw, new_pw)
+            return None, "", "", "", make_toast("Đổi mật khẩu thành công!", "success")
+        except (ValueError, KeyError) as exc:
+            return dbc.Alert(str(exc), color="danger", className="py-2 small"), no_update, no_update, no_update, no_update
+        except Exception as exc:
+            return dbc.Alert(f"Lỗi hệ thống: {exc}", color="danger", className="py-2 small"), no_update, no_update, no_update, no_update

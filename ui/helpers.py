@@ -1,6 +1,11 @@
 from datetime import datetime, date
+from flask import session
 from dash import html
 import dash_bootstrap_components as dbc
+
+
+def is_authenticated():
+    return bool(session.get("user_id"))
 
 def format_currency(amount):
     if amount is None:

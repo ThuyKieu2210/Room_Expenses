@@ -54,6 +54,7 @@ def build_layout():
     )
 
     navbar = html.Header(
+        id="app-navbar",
         className="top-navbar",
         children=[
             html.Div(
@@ -91,6 +92,14 @@ def build_layout():
                             ),
                         ],
                     ),
+                    html.Div(id="navbar-user-badge", className="user-pill"),
+                    dbc.Button(
+                        [html.I(className="bi bi-box-arrow-right"), html.Span("Đăng xuất", className="d-none d-md-inline ms-1")],
+                        id="btn-logout",
+                        className="btn-secondary-custom py-1 px-2",
+                        title="Đăng xuất",
+                        n_clicks=0,
+                    ),
                     html.Button(
                         html.I(className="bi bi-moon-stars-fill", id="theme-icon"),
                         id="theme-toggle-btn",
@@ -104,6 +113,7 @@ def build_layout():
     )
 
     main_wrapper = html.Div(
+        id="app-main-wrapper",
         className="main-wrapper",
         children=[
             navbar,
@@ -122,4 +132,3 @@ def build_layout():
             html.Div(id="toast-container", className="toast-container-custom"),
         ],
     )
-

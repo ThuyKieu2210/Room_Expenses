@@ -1,6 +1,9 @@
 from datetime import datetime, date
 import calendar
+import re
 from decimal import Decimal
+# pyrefly: ignore[missing-import]
+from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db_cursor, get_db_connection
 import logging
 
@@ -722,4 +725,116 @@ def update_setting(key, value):
             VALUES (%s, %s)
             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
         """, (key, str(value)))
+    return True
+
+
+# --- User & Authentication Operations ---
+
+USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{3,50}$")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _sanitize_user(user_row):
+    """Strip password_hash and normalize user fields for safe consumption."""
+    if not user_row:
+        return None
+    return {
+        "user_id": user_row["user_id"],
+        "username": user_row["username"],
+        "full_name": user_row["full_name"],
+        "email": user_row.get("email"),
+        "role": user_row.get("role", "manager"),
+        "is_active": bool(user_row.get("is_active", 1)),
+        "created_at": user_row.get("created_at"),
+    }
+
+
+def get_user_by_id(user_id):
+    with get_db_cursor() as cursor:
+        cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
+        return _sanitize_user(cursor.fetchone())
+
+
+def get_user_by_username(username):
+    if not username:
+        return None
+    with get_db_cursor() as cursor:
+        cursor.execute("SELECT * FROM users WHERE username = %s", (username.strip().lower(),))
+        return _sanitize_user(cursor.fetchone())
+
+
+def create_user(username, password, full_name, email=None, role="manager"):
+    """Register a new user account with hashed password and field validation."""
+    uname = (username or "").strip().lower()
+    fname = (full_name or "").strip()
+    mail = (email or "").strip().lower() or None
+
+    if not uname:
+        raise ValueError("Tên đăng nhập không được để trống")
+    if not USERNAME_PATTERN.match(uname):
+        raise ValueError("Tên đăng nhập phải từ 3–50 ký tự, chỉ gồm chữ, số và ký tự _, ., -")
+    if not fname:
+        raise ValueError("Họ và tên không được để trống")
+    if not password or len(password) < 6:
+        raise ValueError("Mật khẩu phải có ít nhất 6 ký tự")
+    if mail and not EMAIL_PATTERN.match(mail):
+        raise ValueError("Địa chỉ email không hợp lệ")
+
+    with get_db_cursor() as cursor:
+        cursor.execute("SELECT user_id FROM users WHERE username = %s", (uname,))
+        if cursor.fetchone():
+            raise FileExistsError("Tên đăng nhập đã tồn tại")
+        if mail:
+            cursor.execute("SELECT user_id FROM users WHERE email = %s", (mail,))
+            if cursor.fetchone():
+                raise FileExistsError("Email này đã được đăng ký")
+
+    pw_hash = generate_password_hash(password)
+    with get_db_cursor(commit=True) as cursor:
+        cursor.execute("""
+            INSERT INTO users (username, full_name, email, password_hash, role, is_active, created_at)
+            VALUES (%s, %s, %s, %s, %s, 1, NOW())
+        """, (uname, fname, mail, pw_hash, role))
+        user_id = cursor.lastrowid
+
+    return get_user_by_id(user_id)
+
+
+def authenticate_user(identifier, password):
+    """Verify username/email and password; return sanitized user dict or None."""
+    ident = (identifier or "").strip().lower()
+    if not ident or not password:
+        return None
+
+    with get_db_cursor() as cursor:
+        cursor.execute(
+            "SELECT * FROM users WHERE username = %s OR email = %s LIMIT 1",
+            (ident, ident),
+        )
+        row = cursor.fetchone()
+
+    if not row or not row.get("is_active", 1):
+        return None
+    if not check_password_hash(row["password_hash"], password):
+        return None
+    return _sanitize_user(row)
+
+
+def change_user_password(user_id, current_password, new_password):
+    """Verify current password and update to a new hashed password."""
+    if not new_password or len(new_password) < 6:
+        raise ValueError("Mật khẩu mới phải có ít nhất 6 ký tự")
+
+    with get_db_cursor() as cursor:
+        cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
+        row = cursor.fetchone()
+
+    if not row:
+        raise KeyError("Không tìm thấy tài khoản người dùng")
+    if not check_password_hash(row["password_hash"], current_password or ""):
+        raise ValueError("Mật khẩu hiện tại không chính xác")
+
+    new_hash = generate_password_hash(new_password)
+    with get_db_cursor(commit=True) as cursor:
+        cursor.execute("UPDATE users SET password_hash = %s WHERE user_id = %s", (new_hash, user_id))
     return True

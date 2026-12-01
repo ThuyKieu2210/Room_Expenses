@@ -1,7 +1,7 @@
 from dash import html, dcc, Input, Output, State, ALL, ctx, no_update
 import dash_bootstrap_components as dbc
 from models import list_bills
-from ui.helpers import format_currency, format_date, status_badge, empty_state
+from ui.helpers import format_currency, format_date, status_badge, empty_state, is_authenticated
 
 
 def layout():
@@ -81,7 +81,7 @@ def register_callbacks(dash_app):
         State("hist-status-filter", "value"),
     )
     def load_history(_f_clicks, _r_clicks, _refresh, pathname, from_m, to_m, status):
-        if pathname != "/history":
+        if not is_authenticated() or pathname != "/history":
             return (no_update,) * 6
 
         trig = ctx.triggered_id

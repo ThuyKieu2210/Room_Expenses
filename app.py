@@ -1,8 +1,10 @@
-import os
+from datetime import timedelta
 # pyrefly: ignore[missing-import]
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, session
 from config import Config
 from database import init_db
+from models import get_user_by_id
+from routes.auth import auth_bp
 from routes.members import members_bp
 from routes.expenses import expenses_bp
 from routes.bills import bills_bp
@@ -20,6 +22,7 @@ logger = logging.getLogger(__name__)
 def create_app():
     app = Flask(__name__, static_folder='static')
     app.config.from_object(Config)
+    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 
     # Initialize DB on start
     with app.app_context():
@@ -29,6 +32,7 @@ def create_app():
             logger.warning(f"Database init warning (may need MySQL running): {e}")
 
     # Register API Blueprints
+    app.register_blueprint(auth_bp)
     app.register_blueprint(members_bp)
     app.register_blueprint(expenses_bp)
     app.register_blueprint(bills_bp)
@@ -42,16 +46,16 @@ def create_app():
 
     # Serve Dash SPA index for direct page URLs & browser refreshes
     for page_route in [
-        '/dashboard', '/members', '/expenses', '/bills',
+        '/login', '/register', '/dashboard', '/members', '/expenses', '/bills',
         '/payments', '/statistics', '/history', '/settings'
     ]:
         app.add_url_rule(page_route, endpoint=f"dash_page_{page_route}", view_func=dash_app.index)
 
     @app.before_request
-    def guard_api_404():
+    def guard_api_404_and_auth():
         if request.path.startswith('/api/'):
             api_prefixes = (
-                'members.', 'expenses.', 'bills.', 'payments.',
+                'auth.', 'members.', 'expenses.', 'bills.', 'payments.',
                 'statistics.', 'exports.', 'settings.'
             )
             if not request.endpoint or not request.endpoint.startswith(api_prefixes):
@@ -59,6 +63,14 @@ def create_app():
                     "success": False,
                     "message": "Endpoint không tồn tại (404 Not Found)"
                 }), 404
+            if not request.path.startswith('/api/auth/'):
+                user_id = session.get('user_id')
+                if not user_id or not get_user_by_id(user_id):
+                    session.clear()
+                    return jsonify({
+                        "success": False,
+                        "message": "Vui lòng đăng nhập để tiếp tục"
+                    }), 401
 
     @app.after_request
     def add_header(response):

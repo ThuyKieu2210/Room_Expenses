@@ -4,7 +4,7 @@ from dash import html, dcc, Input, Output, no_update
 import dash_bootstrap_components as dbc
 import plotly.graph_objects as go
 from analytics import get_statistics_data
-from ui.helpers import format_currency
+from ui.helpers import format_currency, is_authenticated
 
 
 def layout():
@@ -65,7 +65,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def render_statistics(year_str, _refresh, pathname):
-        if pathname != "/statistics":
+        if not is_authenticated() or pathname != "/statistics":
             return no_update
 
         year = int(year_str) if year_str else date.today().year

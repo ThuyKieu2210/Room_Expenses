@@ -1,4 +1,5 @@
 from ui.pages import (
+    auth,
     dashboard,
     members,
     expenses,
@@ -10,6 +11,7 @@ from ui.pages import (
 )
 
 ALL_PAGES = [
+    auth,
     dashboard,
     members,
     expenses,
@@ -19,4 +21,3 @@ ALL_PAGES = [
     history,
     settings,
 ]
-

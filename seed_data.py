@@ -6,7 +6,8 @@ from decimal import Decimal
 from database import init_db, get_db_cursor, get_db_connection
 from models import (
     create_member, get_or_create_bill, create_expense, 
-    finalize_bill, create_payment, get_bill_allocations_with_payments
+    finalize_bill, create_payment, get_bill_allocations_with_payments,
+    create_user
 )
 
 def seed():
@@ -20,7 +21,11 @@ def seed():
         cursor.execute("TRUNCATE TABLE expenses;")
         cursor.execute("TRUNCATE TABLE monthly_bills;")
         cursor.execute("TRUNCATE TABLE members;")
+        cursor.execute("TRUNCATE TABLE users;")
         cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
+
+    print("Creating default manager account (admin / 123456)...")
+    create_user("admin", "123456", "Quản lý phòng trọ", email="admin@roomexpenses.local")
 
     print("Populating members...")
     m1 = create_member("Nguyễn Văn An", "0912345678", "2026-08-01")

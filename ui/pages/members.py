@@ -5,7 +5,7 @@ from models import (
     get_members, get_member_by_id, create_member,
     update_member, record_member_move_out, delete_member
 )
-from ui.helpers import format_date, status_badge, empty_state, make_toast
+from ui.helpers import format_date, status_badge, empty_state, make_toast, is_authenticated
 
 
 def layout():
@@ -145,7 +145,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def load_members_table(search, status, _refresh, pathname):
-        if pathname != "/members":
+        if not is_authenticated() or pathname != "/members":
             return no_update
 
         members = get_members(search=search or None, status=status or None)
@@ -243,6 +243,8 @@ def register_callbacks(dash_app):
         add_clicks, edit_clicks, cancel_clicks, save_clicks,
         edit_id, name, phone, move_in, move_out, refresh_val
     ):
+        if not is_authenticated():
+            return (no_update,) * 12
         trig = ctx.triggered_id
         today_str = date.today().strftime("%Y-%m-%d")
 
@@ -303,6 +305,8 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_moveout(moveout_clicks, _cancel, confirm_clicks, action_id, moveout_date, refresh_val):
+        if not is_authenticated():
+            return (no_update,) * 5
         trig = ctx.triggered_id
         if isinstance(trig, dict) and trig.get("type") == "btn-moveout-member":
             if not any(moveout_clicks):
@@ -339,6 +343,8 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_delete_member(del_clicks, _cancel, confirm_clicks, action_id, refresh_val):
+        if not is_authenticated():
+            return (no_update,) * 5
         trig = ctx.triggered_id
         if isinstance(trig, dict) and trig.get("type") == "btn-del-member":
             if not any(del_clicks):

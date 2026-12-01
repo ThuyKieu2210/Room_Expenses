@@ -170,33 +170,133 @@ def test_group5_statistics():
 # NHÓM 6: KIỂM THỬ HTTP API (SRS Section 9)
 # -------------------------------------------------------------
 def test_group6_http_api(client):
-    # 1. GET /api/members -> 200 OK
-    res = client.get('/api/members')
-    assert res.status_code == 200
-    json_data = res.get_json()
-    assert json_data['success'] is True
-    assert isinstance(json_data['data'], list)
+    # Đảm bảo trạng thái chưa đăng nhập trả 401
+    client.post('/api/auth/logout')
+    res_unauth = client.get('/api/members')
+    assert res_unauth.status_code == 401
 
-    # 2. POST /api/members hợp lệ -> 201 Created
-    res = client.post('/api/members', json={
-        "full_name": "API Tester",
-        "phone": "0988776655",
-        "move_in_date": "2026-01-01"
+    # Đăng ký tạm tài khoản test để lấy session hợp lệ
+    reg_res = client.post('/api/auth/register', json={
+        "username": "api_tester_user",
+        "full_name": "API Tester User",
+        "email": "api_tester@example.com",
+        "password": "password123",
+        "confirm_password": "password123"
     })
-    assert res.status_code == 201
-    member_id = res.get_json()['data']['member_id']
+    assert reg_res.status_code == 201
+    user_id = reg_res.get_json()['data']['user_id']
 
-    # 3. POST /api/members thiếu tên -> 400 Bad Request
-    res_bad = client.post('/api/members', json={
-        "full_name": "",
-        "move_in_date": "2026-01-01"
+    try:
+        # 1. GET /api/members -> 200 OK
+        res = client.get('/api/members')
+        assert res.status_code == 200
+        json_data = res.get_json()
+        assert json_data['success'] is True
+        assert isinstance(json_data['data'], list)
+
+        # 2. POST /api/members hợp lệ -> 201 Created
+        res = client.post('/api/members', json={
+            "full_name": "API Tester",
+            "phone": "0988776655",
+            "move_in_date": "2026-01-01"
+        })
+        assert res.status_code == 201
+        member_id = res.get_json()['data']['member_id']
+
+        # 3. POST /api/members thiếu tên -> 400 Bad Request
+        res_bad = client.post('/api/members', json={
+            "full_name": "",
+            "move_in_date": "2026-01-01"
+        })
+        assert res_bad.status_code == 400
+        assert res_bad.get_json()['success'] is False
+
+        # 4. GET 404 Not Found
+        res_404 = client.get('/api/non-existent-endpoint')
+        assert res_404.status_code == 404
+
+        # 5. Dọn dẹp thành viên test
+        client.delete(f'/api/members/{member_id}')
+    finally:
+        client.post('/api/auth/logout')
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute("DELETE FROM users WHERE user_id = %s", (user_id,))
+
+
+# -------------------------------------------------------------
+# NHÓM 7: KIỂM THỬ ĐĂNG KÝ, ĐĂNG NHẬP & BẢO VỆ PHIÊN
+# -------------------------------------------------------------
+def test_group7_authentication(client):
+    client.post('/api/auth/logout')
+
+    # 1. Đăng ký thiếu hoặc mật khẩu ngắn -> 400
+    r_bad = client.post('/api/auth/register', json={
+        "username": "ab",
+        "full_name": "Short Name",
+        "password": "123",
+        "confirm_password": "123"
     })
-    assert res_bad.status_code == 400
-    assert res_bad.get_json()['success'] is False
+    assert r_bad.status_code == 400
 
-    # 4. GET 404 Not Found
-    res_404 = client.get('/api/non-existent-endpoint')
-    assert res_404.status_code == 404
+    # 2. Đăng ký hợp lệ -> 201
+    r_ok = client.post('/api/auth/register', json={
+        "username": "auth_tester",
+        "full_name": "Auth Tester",
+        "email": "auth_tester@example.com",
+        "password": "secret123",
+        "confirm_password": "secret123"
+    })
+    assert r_ok.status_code == 201
+    user_data = r_ok.get_json()['data']
+    assert 'password_hash' not in user_data
+    user_id = user_data['user_id']
 
-    # 5. Dọn dẹp thành viên test
-    client.delete(f'/api/members/{member_id}')
+    try:
+        # 3. Trùng tên đăng nhập -> 409
+        r_dup = client.post('/api/auth/register', json={
+            "username": "auth_tester",
+            "full_name": "Duplicate",
+            "password": "secret123",
+            "confirm_password": "secret123"
+        })
+        assert r_dup.status_code == 409
+
+        # 4. Kiểm tra /api/auth/me -> 200
+        r_me = client.get('/api/auth/me')
+        assert r_me.status_code == 200
+        assert r_me.get_json()['data']['username'] == 'auth_tester'
+
+        # 5. Đăng xuất -> /api/auth/me trả 401
+        assert client.post('/api/auth/logout').status_code == 200
+        assert client.get('/api/auth/me').status_code == 401
+
+        # 6. Sai mật khẩu -> 401
+        r_wrong = client.post('/api/auth/login', json={
+            "username": "auth_tester",
+            "password": "wrongpassword"
+        })
+        assert r_wrong.status_code == 401
+
+        # 7. Đăng nhập bằng email -> 200
+        r_login = client.post('/api/auth/login', json={
+            "username": "auth_tester@example.com",
+            "password": "secret123"
+        })
+        assert r_login.status_code == 200
+
+        # 8. Đổi mật khẩu & đăng nhập lại
+        r_cpw = client.post('/api/auth/change-password', json={
+            "current_password": "secret123",
+            "new_password": "newsecret456",
+            "confirm_password": "newsecret456"
+        })
+        assert r_cpw.status_code == 200
+        client.post('/api/auth/logout')
+        assert client.post('/api/auth/login', json={
+            "username": "auth_tester",
+            "password": "newsecret456"
+        }).status_code == 200
+    finally:
+        client.post('/api/auth/logout')
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute("DELETE FROM users WHERE user_id = %s", (user_id,))

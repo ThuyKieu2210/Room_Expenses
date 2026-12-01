@@ -5,7 +5,7 @@ from models import (
     get_bill_by_month, get_bill_allocations_with_payments,
     create_payment, list_payments, delete_payment
 )
-from ui.helpers import format_currency, format_datetime, format_month, status_badge, stat_card, empty_state, make_toast
+from ui.helpers import format_currency, format_datetime, format_month, status_badge, stat_card, empty_state, make_toast, is_authenticated
 
 
 def layout():
@@ -118,7 +118,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def load_payments_view(month, status_filter, search_kw, _refresh, pathname):
-        if pathname != "/payments":
+        if not is_authenticated() or pathname != "/payments":
             return no_update, no_update
 
         if not month:
@@ -281,6 +281,8 @@ def register_callbacks(dash_app):
         open_clicks, full_clicks, _cancel, submit_clicks,
         month, alloc_data, amount_val, date_val, note_val, refresh_val
     ):
+        if not is_authenticated():
+            return (no_update,) * 9
         trig = ctx.triggered_id
 
         if isinstance(trig, dict) and trig.get("type") == "btn-open-pay":
@@ -340,6 +342,8 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_del_payment(del_clicks, _cancel, confirm_clicks, del_id, refresh_val):
+        if not is_authenticated():
+            return no_update, no_update, no_update, no_update
         trig = ctx.triggered_id
         if isinstance(trig, dict) and trig.get("type") == "btn-del-pay":
             if not any(del_clicks):

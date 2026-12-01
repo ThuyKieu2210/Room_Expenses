@@ -5,7 +5,7 @@ from models import (
     get_bill_by_month, get_or_create_bill, get_expenses_by_month,
     create_expense, update_expense, delete_expense, VALID_CATEGORIES
 )
-from ui.helpers import format_currency, format_month, status_badge, stat_card, empty_state, make_toast
+from ui.helpers import format_currency, format_month, status_badge, stat_card, empty_state, make_toast, is_authenticated
 
 
 def layout():
@@ -171,7 +171,7 @@ def register_callbacks(dash_app):
         Input("url", "pathname"),
     )
     def load_expenses_view(month, cat_filter, search_kw, _refresh, pathname):
-        if pathname != "/expenses":
+        if not is_authenticated() or pathname != "/expenses":
             return no_update, no_update, no_update
 
         if not month:
@@ -324,6 +324,8 @@ def register_callbacks(dash_app):
         add_clicks, edit_clicks, _cancel, save_clicks,
         global_month, edit_id, month_val, cat, amount, old_r, new_r, unit_p, note, refresh_val
     ):
+        if not is_authenticated():
+            return (no_update,) * 14
         trig = ctx.triggered_id
 
         if trig == "btn-open-add-expense" and add_clicks:
@@ -392,6 +394,8 @@ def register_callbacks(dash_app):
         prevent_initial_call=True,
     )
     def handle_delete_expense(del_clicks, _cancel, confirm_clicks, del_id, refresh_val):
+        if not is_authenticated():
+            return no_update, no_update, no_update, no_update
         trig = ctx.triggered_id
         if isinstance(trig, dict) and trig.get("type") == "btn-del-exp":
             if not any(del_clicks):
