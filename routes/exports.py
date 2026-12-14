@@ -1,4 +1,3 @@
-# pyrefly: ignore[missing-import]
 from flask import Blueprint, request, Response, send_file
 import io
 import csv
@@ -51,7 +50,6 @@ def export_csv():
         rows = cursor.fetchall()
 
     output = io.StringIO()
-    # Add UTF-8 BOM so Excel opens Vietnamese characters properly
     output.write('\ufeff')
     writer = csv.writer(output)
     writer.writerow([
@@ -133,7 +131,6 @@ def export_excel():
 
     wb = Workbook()
     
-    # Sheet 1: Khoản chi
     ws_exp = wb.active
     ws_exp.title = "Khoản chi"
 
@@ -163,7 +160,6 @@ def export_excel():
         ]
         ws_exp.append(row)
 
-    # Sheet 2: Phân bổ & Thanh toán
     ws_alloc = wb.create_sheet(title="Phân bổ & Thanh toán")
     headers2 = ["Tháng", "Thành viên", "Phải đóng (VNĐ)", "Đã đóng (VNĐ)", "Còn thiếu (VNĐ)", "Trạng thái"]
     ws_alloc.append(headers2)
@@ -187,7 +183,6 @@ def export_excel():
             status_text
         ])
 
-    # Auto-adjust column widths
     for sheet in [ws_exp, ws_alloc]:
         for col in sheet.columns:
             max_len = max(len(str(cell.value or '')) for cell in col)

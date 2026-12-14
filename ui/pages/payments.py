@@ -7,7 +7,6 @@ from models import (
 )
 from ui.helpers import format_currency, format_datetime, format_month, status_badge, stat_card, empty_state, make_toast, is_authenticated
 
-
 def layout():
     return html.Div([
         html.Div(
@@ -22,7 +21,6 @@ def layout():
 
         html.Div(id="pay-summary-cards"),
 
-        # Filter bar
         html.Div(
             className="custom-card mb-4",
             style={"padding": "16px 20px"},
@@ -51,13 +49,11 @@ def layout():
             ),
         ),
 
-        # Allocations & History tables
         html.Div(id="pay-tables-container"),
 
         dcc.Store(id="pay-selected-alloc-store", data=None),
         dcc.Store(id="pay-del-id-store", data=None),
 
-        # Payment Modal
         dbc.Modal(
             id="payment-modal",
             centered=True,
@@ -90,7 +86,6 @@ def layout():
             ],
         ),
 
-        # Delete Payment Modal
         dbc.Modal(
             id="del-payment-modal",
             centered=True,
@@ -105,7 +100,6 @@ def layout():
             ],
         ),
     ])
-
 
 def register_callbacks(dash_app):
     @dash_app.callback(
@@ -211,7 +205,6 @@ def register_callbacks(dash_app):
             ],
         )
 
-        # History table
         history = list_payments(month_str=month)
         if not history:
             hist_content = html.Div("Chưa có giao dịch thanh toán nào được ghi nhận trong tháng này", className="text-center py-4 text-muted")

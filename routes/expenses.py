@@ -1,4 +1,3 @@
-# pyrefly: ignore[missing-import]
 from flask import Blueprint, request, jsonify
 from datetime import date
 from models import (
@@ -74,7 +73,6 @@ def add_expense():
         }), 400
 
     try:
-        # If bill_id was not provided directly, find or create draft bill for the month
         if not bill_id:
             bill = get_or_create_bill(month)
             bill_id = bill['bill_id']

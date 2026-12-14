@@ -3,7 +3,6 @@ import dash_bootstrap_components as dbc
 from models import list_bills
 from ui.helpers import format_currency, format_date, status_badge, empty_state, is_authenticated
 
-
 def layout():
     return html.Div([
         html.Div(
@@ -23,7 +22,6 @@ def layout():
             ],
         ),
 
-        # Filter card
         html.Div(
             className="custom-card mb-4",
             style={"padding": "16px 20px"},
@@ -62,7 +60,6 @@ def layout():
 
         html.Div(id="history-table-container", className="custom-card"),
     ])
-
 
 def register_callbacks(dash_app):
     @dash_app.callback(

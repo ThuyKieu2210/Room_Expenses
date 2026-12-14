@@ -1,4 +1,3 @@
-# pyrefly: ignore[missing-import]
 from flask import Blueprint, request, jsonify
 from models import get_all_settings, update_setting
 

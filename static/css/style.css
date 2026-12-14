@@ -1,10 +1,4 @@
-/* ==========================================================================
-   Room Expenses - Modern Design System
-   Aesthetic, Clean, Glassmorphism, Micro-animations, Dark/Light Support
-   ========================================================================== */
-
 :root {
-  /* Brand Palette */
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-light: #eef2ff;
@@ -18,7 +12,6 @@
   --danger-light: #fef2f2;
   --info: #3b82f6;
 
-  /* Surfaces & Backgrounds */
   --bg-app: #f8fafc;
   --bg-sidebar: #0f172a;
   --bg-sidebar-hover: #1e293b;
@@ -28,19 +21,16 @@
   --border-color: #e2e8f0;
   --border-subtle: #f1f5f9;
 
-  /* Typography */
   --text-main: #0f172a;
   --text-muted: #64748b;
   --text-light: #94a3b8;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Shadows & Depth */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 
-  /* Geometry & Transition */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -67,7 +57,6 @@
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
 }
 
-/* Base Styles */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -89,7 +78,6 @@ body {
   width: 100%;
 }
 
-/* Dark theme overrides for Bootstrap Modals & Toasts */
 [data-theme="dark"] .modal-content,
 [data-theme="dark"] .toast {
   background-color: var(--bg-card);
@@ -111,16 +99,12 @@ body {
   color: var(--text-main) !important;
 }
 
-/* App Wrapper Layout */
 .app-container {
   display: flex;
   width: 100%;
   min-height: 100vh;
 }
 
-/* ==========================================================================
-   SIDEBAR NAVIGATION
-   ========================================================================== */
 .sidebar {
   width: var(--sidebar-width);
   background-color: var(--bg-sidebar);
@@ -228,9 +212,6 @@ body {
   justify-content: space-between;
 }
 
-/* ==========================================================================
-   MAIN CONTENT AREA
-   ========================================================================== */
 .main-wrapper {
   margin-left: var(--sidebar-width);
   flex: 1;
@@ -308,13 +289,11 @@ body {
   transform: rotate(15deg);
 }
 
-/* Content Container */
 .page-content {
   padding: 32px;
   flex: 1;
 }
 
-/* Tab panes */
 .tab-pane-view {
   display: none;
   animation: fadeIn 0.3s ease-out;
@@ -335,9 +314,6 @@ body {
   }
 }
 
-/* ==========================================================================
-   CARDS & STATS
-   ========================================================================== */
 .custom-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -425,9 +401,6 @@ body {
   margin-top: 2px;
 }
 
-/* ==========================================================================
-   TABLES
-   ========================================================================== */
 .table-responsive-custom {
   width: 100%;
   overflow-x: auto;
@@ -470,7 +443,6 @@ body {
   background-color: rgba(79, 70, 229, 0.02);
 }
 
-/* Badges */
 .badge-custom {
   display: inline-flex;
   align-items: center;
@@ -493,7 +465,6 @@ body {
 .badge-active { background-color: var(--success-light); color: #047857; }
 .badge-left { background-color: var(--bg-subtle); color: var(--text-muted); }
 
-/* Buttons */
 .btn-primary-custom {
   background: linear-gradient(135deg, var(--primary), var(--secondary));
   color: #fff;
@@ -563,7 +534,6 @@ body {
   border-color: var(--danger);
 }
 
-/* Modals */
 .modal-content-custom {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -594,7 +564,6 @@ body {
   gap: 12px;
 }
 
-/* Forms */
 .form-label-custom {
   font-size: 13px;
   font-weight: 600;
@@ -630,7 +599,6 @@ body {
   display: none;
 }
 
-/* Alert Banners */
 .alert-banner {
   padding: 16px 20px;
   border-radius: var(--radius-md);
@@ -665,7 +633,6 @@ body {
   color: #065f46;
 }
 
-/* Empty States */
 .empty-state {
   text-align: center;
   padding: 48px 24px;
@@ -683,7 +650,6 @@ body {
   margin-bottom: 16px;
 }
 
-/* Toast Container */
 .toast-container-custom {
   position: fixed;
   bottom: 24px;
@@ -717,7 +683,6 @@ body {
   to { transform: translateX(0); opacity: 1; }
 }
 
-/* Print Styles for Bills */
 @media print {
   .sidebar, .top-navbar, .theme-toggle-btn, .btn, .no-print {
     display: none !important;
@@ -732,7 +697,6 @@ body {
   }
 }
 
-/* Responsive adjustments */
 @media (max-width: 992px) {
   .sidebar {
     transform: translateX(-100%);
@@ -746,9 +710,6 @@ body {
   }
 }
 
-/* ==========================================================================
-   AUTHENTICATION PAGES & HEADER USER PILL
-   ========================================================================== */
 .main-wrapper.auth-mode {
   margin-left: 0;
   width: 100%;

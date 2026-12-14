@@ -7,7 +7,6 @@ from models import (
 )
 from ui.helpers import format_currency, format_month, status_badge, empty_state, make_toast, is_authenticated
 
-
 def layout():
     return html.Div([
         html.Div(
@@ -32,7 +31,6 @@ def layout():
         html.Div(id="bill-main-content"),
         html.Div(id="print-dummy-output", style={"display": "none"}),
 
-        # Confirm Finalize Modal
         dbc.Modal(
             id="finalize-bill-modal",
             centered=True,
@@ -47,7 +45,6 @@ def layout():
             ],
         ),
 
-        # Confirm Unlock Modal
         dbc.Modal(
             id="unlock-bill-modal",
             centered=True,
@@ -63,9 +60,7 @@ def layout():
         ),
     ])
 
-
 def register_callbacks(dash_app):
-    # Clientside print trigger
     dash_app.clientside_callback(
         """
         function(n_clicks) {
@@ -120,7 +115,6 @@ def register_callbacks(dash_app):
             else:
                 calc_st, fin_st, unl_st = show_inline, show_inline, hide_style
 
-        # Overview banner
         overview = html.Div(
             className="custom-card mb-4",
             style={"background": "linear-gradient(135deg, rgba(79,70,229,0.05), rgba(139,92,246,0.05))"},
@@ -144,7 +138,6 @@ def register_callbacks(dash_app):
             ),
         )
 
-        # Breakdown card
         if not expenses:
             breakdown_body = [html.Tr(html.Td("Chưa có khoản chi nào trong hóa đơn này", colSpan=3, className="text-center py-3 text-muted"))]
             grand_total = 0
@@ -193,7 +186,6 @@ def register_callbacks(dash_app):
             ],
         )
 
-        # Allocations card
         if not allocations:
             alloc_table = empty_state("bi-people", "Chưa có dữ liệu phân bổ chia tiền")
         else:

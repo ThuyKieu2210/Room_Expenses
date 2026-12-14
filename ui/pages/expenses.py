@@ -7,7 +7,6 @@ from models import (
 )
 from ui.helpers import format_currency, format_month, status_badge, stat_card, empty_state, make_toast, is_authenticated
 
-
 def layout():
     return html.Div([
         html.Div(
@@ -39,10 +38,8 @@ def layout():
             ],
         ),
 
-        # 3 Summary cards
         html.Div(id="exp-summary-cards"),
 
-        # Filter bar
         html.Div(
             className="custom-card mb-4",
             style={"padding": "16px 20px"},
@@ -67,14 +64,12 @@ def layout():
             ),
         ),
 
-        # Table container
         html.Div(id="expenses-table-container", className="custom-card"),
 
         dcc.Store(id="exp-edit-id-store", data=None),
         dcc.Store(id="exp-del-id-store", data=None),
         dcc.Store(id="exp-proposed-store", data=None),
 
-        # Modal Add / Edit Expense
         dbc.Modal(
             id="expense-modal",
             centered=True,
@@ -103,7 +98,6 @@ def layout():
                         html.Div(id="exp-amount-err", className="text-danger small mt-1"),
                     ], className="mb-3"),
 
-                    # Meter reading helper
                     html.Div(
                         className="p-3 mb-3 rounded bg-light border",
                         children=[
@@ -142,7 +136,6 @@ def layout():
             ],
         ),
 
-        # Modal Delete Expense
         dbc.Modal(
             id="del-expense-modal",
             centered=True,
@@ -157,7 +150,6 @@ def layout():
             ],
         ),
     ])
-
 
 def register_callbacks(dash_app):
     @dash_app.callback(

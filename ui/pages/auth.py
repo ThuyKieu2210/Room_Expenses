@@ -1,12 +1,8 @@
-# pyrefly: ignore[missing-import]
 from flask import session
-# pyrefly: ignore[missing-import]
 from dash import html, dcc, Input, Output, State, ctx, no_update
-# pyrefly: ignore[missing-import]
 import dash_bootstrap_components as dbc
 from models import create_user, authenticate_user
 from ui.helpers import make_toast
-
 
 def _set_session(user):
     session.clear()
@@ -15,7 +11,6 @@ def _set_session(user):
     session["full_name"] = user["full_name"]
     session["role"] = user.get("role", "manager")
     session.permanent = True
-
 
 def _auth_shell(card_title, card_subtitle, form_children):
     return html.Div(
@@ -41,7 +36,6 @@ def _auth_shell(card_title, card_subtitle, form_children):
             )
         ],
     )
-
 
 def login_layout():
     return _auth_shell(
@@ -97,7 +91,6 @@ def login_layout():
             ),
         ],
     )
-
 
 def register_layout():
     return _auth_shell(
@@ -179,7 +172,6 @@ def register_layout():
             ),
         ],
     )
-
 
 def register_callbacks(dash_app):
     @dash_app.callback(

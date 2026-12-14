@@ -1,4 +1,3 @@
-# pyrefly: ignore[missing-import]
 from flask import Blueprint, request, jsonify
 from datetime import date
 from models import (
@@ -33,7 +32,6 @@ def get_bills():
             bill['created_at'] = bill['created_at'].strftime('%Y-%m-%d %H:%M:%S') if bill['created_at'] else None
             bill['finalized_at'] = bill['finalized_at'].strftime('%Y-%m-%d %H:%M:%S') if bill['finalized_at'] else None
 
-            # Attach expenses and allocations
             expenses = get_expenses_by_bill(bill['bill_id'])
             for e in expenses:
                 e['amount'] = float(e['amount'])
@@ -56,7 +54,6 @@ def get_bills():
                 }
             }), 200
 
-        # Listing bills
         bills = list_bills(from_month=from_month, to_month=to_month, status=status)
         for b in bills:
             b['total_amount'] = float(b['total_amount'])
@@ -134,7 +131,6 @@ def create_bill():
 def calculate_bill(bill_id):
     try:
         result = preview_or_calculate_bill(bill_id, save=True)
-        # format output
         result['total_amount'] = float(result['total_amount'])
         result['bill']['total_amount'] = float(result['bill']['total_amount'])
         result['bill']['month_str'] = result['bill']['billing_month'].strftime('%Y-%m')

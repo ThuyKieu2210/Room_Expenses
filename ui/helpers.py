@@ -3,7 +3,6 @@ from flask import session
 from dash import html
 import dash_bootstrap_components as dbc
 
-
 def is_authenticated():
     return bool(session.get("user_id"))
 
@@ -63,7 +62,7 @@ def status_badge(status, kind="bill"):
             "paid": ("badge-custom badge-paid", "bi-check-circle-fill", "Đã thanh toán"),
         }
         cls, icon, label = mapping.get(status, ("badge-custom badge-unpaid", "bi-question-circle", status))
-    else:  # member
+    else:
         if status:
             cls, icon, label = "badge-custom badge-active", "bi-check-circle-fill", "Đang ở"
         else:

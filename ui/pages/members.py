@@ -7,7 +7,6 @@ from models import (
 )
 from ui.helpers import format_date, status_badge, empty_state, make_toast, is_authenticated
 
-
 def layout():
     today_str = date.today().strftime("%Y-%m-%d")
     return html.Div([
@@ -27,7 +26,6 @@ def layout():
             ],
         ),
 
-        # Filter card
         html.Div(
             className="custom-card mb-4",
             style={"padding": "16px 20px"},
@@ -58,14 +56,11 @@ def layout():
             ),
         ),
 
-        # Table container
         html.Div(id="members-table-container", className="custom-card"),
 
-        # Store for editing / moveout / delete IDs
         dcc.Store(id="member-edit-id-store", data=None),
         dcc.Store(id="member-action-id-store", data=None),
 
-        # Modal Add / Edit Member
         dbc.Modal(
             id="member-modal",
             centered=True,
@@ -100,7 +95,6 @@ def layout():
             ],
         ),
 
-        # Modal Move Out
         dbc.Modal(
             id="moveout-modal",
             centered=True,
@@ -119,7 +113,6 @@ def layout():
             ],
         ),
 
-        # Modal Delete Confirm
         dbc.Modal(
             id="del-member-modal",
             centered=True,
@@ -134,7 +127,6 @@ def layout():
             ],
         ),
     ])
-
 
 def register_callbacks(dash_app):
     @dash_app.callback(

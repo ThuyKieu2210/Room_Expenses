@@ -8,7 +8,6 @@ from models import (
 from analytics import get_statistics_data
 from ui.helpers import format_currency, format_date, format_month, status_badge, stat_card, empty_state, is_authenticated
 
-
 def layout():
     return html.Div([
         html.Div(
@@ -38,7 +37,6 @@ def layout():
         html.Div(id="dash-dynamic-content"),
     ])
 
-
 def register_callbacks(dash_app):
     @dash_app.callback(
         Output("dash-dynamic-content", "children"),
@@ -62,7 +60,6 @@ def register_callbacks(dash_app):
         allocations = get_bill_allocations_with_payments(bill["bill_id"]) if bill else []
         eligible = get_eligible_members_for_month(month)
 
-        # 1. Stat cards
         if not bill:
             total_str, members_str, avg_str, debt_str = "—", f"{len(eligible)} người", "—", "—"
         else:
@@ -85,7 +82,6 @@ def register_callbacks(dash_app):
             ],
         )
 
-        # 2. Alerts
         alerts = []
         m_disp = format_month(month)
         if not bill:
@@ -126,7 +122,6 @@ def register_callbacks(dash_app):
                 className="alert-banner success",
             ))
 
-        # 3. Charts (Plotly)
         monthly = stats.get("monthly_summary", [])
         cats = stats.get("category_summary", [])
 
@@ -206,7 +201,6 @@ def register_callbacks(dash_app):
             ],
         )
 
-        # 4. Recent expenses table
         if not expenses:
             exp_content = empty_state(
                 "bi-inbox",

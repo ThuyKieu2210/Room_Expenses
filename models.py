@@ -2,20 +2,13 @@ from datetime import datetime, date
 import calendar
 import re
 from decimal import Decimal
-# pyrefly: ignore[missing-import]
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db_cursor, get_db_connection
 import logging
 
 logger = logging.getLogger(__name__)
 
-# --- Helper Utilities ---
-
 def parse_month_range(month_str):
-    """
-    Given 'YYYY-MM' or 'YYYY-MM-DD', returns (first_day_date, last_day_date).
-    Example: '2026-10' -> (date(2026, 10, 1), date(2026, 10, 31))
-    """
     parts = month_str.split("-")
     year = int(parts[0])
     month = int(parts[1])
@@ -25,20 +18,12 @@ def parse_month_range(month_str):
     return first_day, last_day
 
 def format_currency_vnd(amount):
-    """Format Decimal/float to '1.250.000 đ'."""
     if amount is None:
         return "0 đ"
     val = int(round(float(amount)))
     return f"{val:,.0f} đ".replace(",", ".")
 
-
-# --- Member Operations ---
-
 def get_members(search=None, status=None):
-    """
-    Get members list with optional search and status filter.
-    status: 'active' (đang ở), 'left' (đã rời phòng), or None (all)
-    """
     today = date.today()
     query = "SELECT * FROM members WHERE 1=1"
     params = []
@@ -135,7 +120,6 @@ def update_member(member_id, full_name, phone, move_in_date, move_out_date=None)
     return True
 
 def record_member_move_out(member_id, move_out_date):
-    """Mark a member as having moved out on a specified date."""
     member = get_member_by_id(member_id)
     if not member:
         raise KeyError(f"Không tìm thấy thành viên với ID {member_id}")
@@ -153,7 +137,6 @@ def record_member_move_out(member_id, move_out_date):
     return True
 
 def delete_member(member_id):
-    """Check if member has allocations or payments before allowing deletion."""
     with get_db_cursor() as cursor:
         cursor.execute("SELECT COUNT(*) AS cnt FROM bill_allocations WHERE member_id = %s", (member_id,))
         if cursor.fetchone()['cnt'] > 0:
@@ -164,12 +147,6 @@ def delete_member(member_id):
     return True
 
 def get_eligible_members_for_month(month_str):
-    """
-    Get members eligible for cost sharing in the given month.
-    Rule (SRS 2.4): member stays within the billing month:
-    move_in_date <= month_end AND (move_out_date IS NULL OR move_out_date >= month_start)
-    Order by member_id ASC.
-    """
     first_day, last_day = parse_month_range(month_str)
     with get_db_cursor() as cursor:
         cursor.execute("""
@@ -180,14 +157,7 @@ def get_eligible_members_for_month(month_str):
         """, (last_day, first_day))
         return cursor.fetchall()
 
-
-# --- Monthly Bills Operations ---
-
 def get_or_create_bill(month_str):
-    """
-    Fetch existing monthly bill or create a draft bill.
-    month_str: 'YYYY-MM' or 'YYYY-MM-01'
-    """
     first_day, _ = parse_month_range(month_str)
     with get_db_cursor() as cursor:
         cursor.execute("SELECT * FROM monthly_bills WHERE billing_month = %s", (first_day,))
@@ -195,7 +165,6 @@ def get_or_create_bill(month_str):
         if bill:
             return bill
 
-    # Create new draft bill
     with get_db_cursor(commit=True) as cursor:
         cursor.execute("""
             INSERT INTO monthly_bills (billing_month, total_amount, status, created_at)
@@ -237,21 +206,16 @@ def list_bills(from_month=None, to_month=None, status=None):
         bills = cursor.fetchall()
 
     for b in bills:
-        # compute summary stats for each bill
         b['month_str'] = b['billing_month'].strftime("%Y-%m")
         b['month_display'] = b['billing_month'].strftime("%m/%Y")
     return bills
 
 def update_bill_total(bill_id):
-    """Recalculate total_amount of a bill from its expenses."""
     with get_db_cursor(commit=True) as cursor:
         cursor.execute("SELECT COALESCE(SUM(amount), 0.00) AS total FROM expenses WHERE bill_id = %s", (bill_id,))
         total = cursor.fetchone()['total']
         cursor.execute("UPDATE monthly_bills SET total_amount = %s WHERE bill_id = %s", (total, bill_id))
     return total
-
-
-# --- Expense Operations ---
 
 VALID_CATEGORIES = {
     'room': 'Tiền phòng',
@@ -385,28 +349,15 @@ def delete_expense(expense_id):
     update_bill_total(expense['bill_id'])
     return True
 
-
-# --- Splitting Algorithm & Bill Allocations ---
-
 def calculate_equal_split(total_amount, eligible_members):
-    """
-    SRS 2.3 & 4.4 Rounding & Splitting Rule:
-    - total_amount divided equally among N eligible members.
-    - base = floor(total_amount / N)
-    - remainder = total_amount - (base * N)
-    - Distribute +1 to the first 'remainder' members sorted by member_id ASC.
-    - Sum of allocations == total_amount EXACTLY.
-    """
     n = len(eligible_members)
     if n == 0:
         raise ValueError("Không có thành viên đủ điều kiện để chia tiền trong tháng này")
 
-    # Work with integer VND
     total_int = int(round(float(total_amount)))
     base = total_int // n
     remainder = total_int % n
 
-    # Sort members by member_id ascending
     sorted_members = sorted(eligible_members, key=lambda m: m['member_id'])
     allocations = []
     running_sum = 0
@@ -425,9 +376,6 @@ def calculate_equal_split(total_amount, eligible_members):
     return allocations
 
 def preview_or_calculate_bill(bill_id, save=False):
-    """
-    Calculate allocation preview. If save=True (only when draft), updates bill_allocations table.
-    """
     bill = get_bill_by_id(bill_id)
     if not bill:
         raise KeyError(f"Không tìm thấy hóa đơn ID {bill_id}")
@@ -442,7 +390,6 @@ def preview_or_calculate_bill(bill_id, save=False):
 
     if save and bill['status'] == 'draft':
         with get_db_cursor(commit=True) as cursor:
-            # Upsert allocations
             for alloc in allocations:
                 cursor.execute("""
                     INSERT INTO bill_allocations (bill_id, member_id, amount_due)
@@ -458,12 +405,6 @@ def preview_or_calculate_bill(bill_id, save=False):
     }
 
 def finalize_bill(bill_id):
-    """
-    Finalize bill (SRS 2.1 & 4.4):
-    - Lock bill, set status = 'finalized', finalized_at = NOW()
-    - Lock and persist allocations
-    - Cannot modify expenses after finalized
-    """
     bill = get_bill_by_id(bill_id)
     if not bill:
         raise KeyError(f"Không tìm thấy hóa đơn ID {bill_id}")
@@ -490,7 +431,6 @@ def finalize_bill(bill_id):
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
-            # Delete any previous draft allocations for this bill
             cursor.execute("DELETE FROM bill_allocations WHERE bill_id = %s", (bill_id,))
             for alloc in allocations:
                 cursor.execute("""
@@ -513,17 +453,12 @@ def finalize_bill(bill_id):
     return get_bill_by_id(bill_id)
 
 def unlock_bill(bill_id):
-    """
-    Allows controlled unlocking of a finalized bill back to draft.
-    Warns if payments have already been made against it.
-    """
     bill = get_bill_by_id(bill_id)
     if not bill:
         raise KeyError(f"Không tìm thấy hóa đơn ID {bill_id}")
     if bill['status'] != 'finalized':
         raise ValueError("Chỉ có thể mở khóa hóa đơn đang ở trạng thái Đã chốt")
 
-    # Check payments
     with get_db_cursor() as cursor:
         cursor.execute("""
             SELECT COUNT(*) AS cnt, COALESCE(SUM(p.amount_paid), 0) AS total_paid
@@ -552,14 +487,10 @@ def cancel_bill(bill_id):
     return True
 
 def get_bill_allocations_with_payments(bill_id):
-    """
-    Get allocations for a bill along with payments and debt status.
-    """
     bill = get_bill_by_id(bill_id)
     if not bill:
         return []
 
-    # If bill is draft and no allocations saved yet, compute preview
     with get_db_cursor() as cursor:
         cursor.execute("""
             SELECT 
@@ -580,7 +511,6 @@ def get_bill_allocations_with_payments(bill_id):
         rows = cursor.fetchall()
 
     if not rows and bill['status'] == 'draft':
-        # Provide calculated preview
         try:
             preview = preview_or_calculate_bill(bill_id, save=False)
             rows = []
@@ -615,17 +545,7 @@ def get_bill_allocations_with_payments(bill_id):
 
     return rows
 
-
-# --- Payment Operations ---
-
 def create_payment(allocation_id, amount_paid, payment_date, note=None):
-    """
-    Record payment transaction.
-    Validation:
-    - amount_paid > 0
-    - amount_paid <= amount_remaining (cannot overpay in version 1)
-    - payment_date required
-    """
     with get_db_cursor() as cursor:
         cursor.execute("""
             SELECT a.*, COALESCE(SUM(p.amount_paid), 0.00) AS total_paid
@@ -709,9 +629,6 @@ def delete_payment(payment_id):
         cursor.execute("DELETE FROM payments WHERE payment_id = %s", (payment_id,))
     return True
 
-
-# --- Settings Operations ---
-
 def get_all_settings():
     with get_db_cursor() as cursor:
         cursor.execute("SELECT setting_key, setting_value FROM settings")
@@ -727,15 +644,10 @@ def update_setting(key, value):
         """, (key, str(value)))
     return True
 
-
-# --- User & Authentication Operations ---
-
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{3,50}$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-
 def _sanitize_user(user_row):
-    """Strip password_hash and normalize user fields for safe consumption."""
     if not user_row:
         return None
     return {
@@ -748,12 +660,10 @@ def _sanitize_user(user_row):
         "created_at": user_row.get("created_at"),
     }
 
-
 def get_user_by_id(user_id):
     with get_db_cursor() as cursor:
         cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
         return _sanitize_user(cursor.fetchone())
-
 
 def get_user_by_username(username):
     if not username:
@@ -762,9 +672,7 @@ def get_user_by_username(username):
         cursor.execute("SELECT * FROM users WHERE username = %s", (username.strip().lower(),))
         return _sanitize_user(cursor.fetchone())
 
-
 def create_user(username, password, full_name, email=None, role="manager"):
-    """Register a new user account with hashed password and field validation."""
     uname = (username or "").strip().lower()
     fname = (full_name or "").strip()
     mail = (email or "").strip().lower() or None
@@ -799,9 +707,7 @@ def create_user(username, password, full_name, email=None, role="manager"):
 
     return get_user_by_id(user_id)
 
-
 def authenticate_user(identifier, password):
-    """Verify username/email and password; return sanitized user dict or None."""
     ident = (identifier or "").strip().lower()
     if not ident or not password:
         return None
@@ -819,9 +725,7 @@ def authenticate_user(identifier, password):
         return None
     return _sanitize_user(row)
 
-
 def change_user_password(user_id, current_password, new_password):
-    """Verify current password and update to a new hashed password."""
     if not new_password or len(new_password) < 6:
         raise ValueError("Mật khẩu mới phải có ít nhất 6 ký tự")
 

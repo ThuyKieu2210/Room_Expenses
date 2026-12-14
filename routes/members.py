@@ -12,7 +12,6 @@ def list_members():
     status = request.args.get('status')
     try:
         members = get_members(search=search, status=status)
-        # Format dates for JSON
         for m in members:
             m['move_in_date'] = m['move_in_date'].strftime('%Y-%m-%d') if m['move_in_date'] else None
             m['move_out_date'] = m['move_out_date'].strftime('%Y-%m-%d') if m['move_out_date'] else None

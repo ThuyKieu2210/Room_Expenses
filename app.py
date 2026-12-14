@@ -1,5 +1,4 @@
 from datetime import timedelta
-# pyrefly: ignore[missing-import]
 from flask import Flask, jsonify, request, session
 from config import Config
 from database import init_db
@@ -18,20 +17,17 @@ import logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-
 def create_app():
     app = Flask(__name__, static_folder='static')
     app.config.from_object(Config)
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 
-    # Initialize DB on start
     with app.app_context():
         try:
             init_db()
         except Exception as e:
             logger.warning(f"Database init warning (may need MySQL running): {e}")
 
-    # Register API Blueprints
     app.register_blueprint(auth_bp)
     app.register_blueprint(members_bp)
     app.register_blueprint(expenses_bp)
@@ -41,10 +37,8 @@ def create_app():
     app.register_blueprint(exports_bp)
     app.register_blueprint(settings_bp)
 
-    # Mount Pure-Python Dash Web UI onto Flask at '/'
     dash_app = create_dash_app(app)
 
-    # Serve Dash SPA index for direct page URLs & browser refreshes
     for page_route in [
         '/login', '/register', '/dashboard', '/members', '/expenses', '/bills',
         '/payments', '/statistics', '/history', '/settings'
@@ -74,7 +68,6 @@ def create_app():
 
     @app.after_request
     def add_header(response):
-        # Prevent browser from caching API and dynamic responses
         if request.path.startswith('/api/'):
             response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
             response.headers['Pragma'] = 'no-cache'
@@ -101,7 +94,6 @@ def create_app():
         return "Internal Server Error", 500
 
     return app
-
 
 app = create_app()
 

@@ -18,7 +18,6 @@ from ui.pages import (
     ALL_PAGES,
 )
 
-
 def create_dash_app(flask_app):
     external_stylesheets = [
         "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
@@ -123,7 +122,6 @@ def create_dash_app(flask_app):
         session.clear()
         return "/login", (refresh_val or 0) + 1, make_toast("Đã đăng xuất tài khoản.", "info")
 
-    # Theme toggle callback (updates store)
     @dash_app.callback(
         Output("theme-store", "data"),
         Input("theme-toggle-btn", "n_clicks"),
@@ -135,7 +133,6 @@ def create_dash_app(flask_app):
             return current_theme or "light"
         return "dark" if current_theme != "dark" else "light"
 
-    # Apply theme to document.documentElement via clientside callback
     dash_app.clientside_callback(
         """
         function(theme) {
@@ -148,7 +145,6 @@ def create_dash_app(flask_app):
         Input("theme-store", "data"),
     )
 
-    # Mobile sidebar toggle
     @dash_app.callback(
         Output("app-sidebar", "className"),
         Input("mobile-sidebar-toggle", "n_clicks"),
@@ -160,7 +156,6 @@ def create_dash_app(flask_app):
             return cur_cls or "sidebar"
         return "sidebar" if "mobile-open" in (cur_cls or "") else "sidebar mobile-open"
 
-    # Register callbacks for all pages
     for page_mod in ALL_PAGES:
         page_mod.register_callbacks(dash_app)
 

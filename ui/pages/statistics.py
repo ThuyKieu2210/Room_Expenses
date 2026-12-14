@@ -6,7 +6,6 @@ import plotly.graph_objects as go
 from analytics import get_statistics_data
 from ui.helpers import format_currency, is_authenticated
 
-
 def layout():
     cur_year = date.today().year
     years = [cur_year, cur_year - 1, cur_year - 2]
@@ -42,7 +41,6 @@ def layout():
 
         html.Div(id="stats-main-content"),
 
-        # Matplotlib Modal
         dbc.Modal(
             id="mpl-charts-modal",
             size="lg",
@@ -55,7 +53,6 @@ def layout():
             ],
         ),
     ])
-
 
 def register_callbacks(dash_app):
     @dash_app.callback(
@@ -73,7 +70,6 @@ def register_callbacks(dash_app):
         has_data = stats.get("has_data", False)
         m = stats.get("metrics", {})
 
-        # 5 Metric cards
         if not has_data:
             total_s = avg_m_s = avg_p_s = max_s = "0 đ"
             growth_el = "—"
@@ -120,7 +116,6 @@ def register_callbacks(dash_app):
             ],
         )
 
-        # Insights box
         insights = stats.get("insights", [])
         insights_children = [
             html.Div([
@@ -138,7 +133,6 @@ def register_callbacks(dash_app):
             ],
         )
 
-        # Charts
         monthly = stats.get("monthly_summary", [])
         cats = stats.get("category_summary", [])
 
@@ -205,7 +199,6 @@ def register_callbacks(dash_app):
             dcc.Graph(figure=fig_line, config={"displayModeBar": False}),
         ], className="custom-card mb-4")
 
-        # Category Breakdown Table
         if not cats:
             cat_body = [html.Tr(html.Td("Chưa có dữ liệu chi phí", colSpan=4, className="text-center py-3 text-muted"))]
         else:

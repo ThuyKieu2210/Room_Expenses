@@ -1,11 +1,9 @@
 from datetime import datetime, date
 from decimal import Decimal
-# pyrefly: ignore[missing-import]
 import numpy as np
 from database import get_db_cursor
 from models import VALID_CATEGORIES, format_currency_vnd
 
-# Attempt to load pandas if not blocked by OS security policy
 try:
     import pandas as pd
     HAS_PANDAS = True
@@ -14,15 +12,9 @@ except Exception:
     HAS_PANDAS = False
 
 def get_statistics_data(year=None, from_month=None, to_month=None):
-    """
-    Compute statistical metrics using NumPy and Pandas (or high-performance NumPy pipeline)
-    strictly following SRS Section 2.6 & UI-06.
-    Only finalized bills are included for official statistics.
-    """
     if not year and not from_month:
         year = date.today().year
 
-    # 1. Fetch finalized bills
     bill_query = "SELECT bill_id, billing_month, total_amount, status FROM monthly_bills WHERE status = 'finalized'"
     bill_params = []
 
@@ -59,7 +51,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
 
     bill_ids = [b['bill_id'] for b in bills_data]
 
-    # 2. Fetch expenses for these bills
     format_strings = ','.join(['%s'] * len(bill_ids))
     with get_db_cursor() as cursor:
         cursor.execute(f"""
@@ -69,7 +60,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
         """, tuple(bill_ids))
         expenses_data = cursor.fetchall()
 
-    # 3. Fetch allocations to get average per member
     with get_db_cursor() as cursor:
         cursor.execute(f"""
             SELECT allocation_id, bill_id, member_id, amount_due 
@@ -78,7 +68,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
         """, tuple(bill_ids))
         alloc_data = cursor.fetchall()
 
-    # 4. Statistical calculations using NumPy
     monthly_amounts = np.array([float(b['total_amount']) for b in bills_data], dtype=np.float64)
     total_period = float(np.sum(monthly_amounts))
     avg_monthly = float(np.mean(monthly_amounts)) if len(monthly_amounts) > 0 else 0.0
@@ -88,7 +77,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
     alloc_amounts = np.array([float(a['amount_due']) for a in alloc_data], dtype=np.float64)
     avg_member = float(np.mean(alloc_amounts)) if len(alloc_amounts) > 0 else 0.0
 
-    # 5. Month-over-month growth rate (SRS rule: no division by zero if previous month is 0)
     growth_rate = None
     growth_amount = 0.0
     if len(monthly_amounts) >= 2:
@@ -100,7 +88,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
         else:
             growth_rate = None
 
-    # 6. Aggregations by Category using Pandas or NumPy/Dict
     category_summary = []
     if expenses_data:
         if HAS_PANDAS:
@@ -148,7 +135,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
                     "count": cat_counts[c]
                 })
 
-    # 7. Monthly Summary
     monthly_summary = []
     for b in bills_data:
         m_str = b['billing_month'].strftime('%m/%Y')
@@ -162,7 +148,6 @@ def get_statistics_data(year=None, from_month=None, to_month=None):
             "total_formatted": format_currency_vnd(t_amt)
         })
 
-    # 8. Quantitative Remarks / Insights (SRS Section 4.6 & UI-06)
     insights = []
     if category_summary:
         top_cat = category_summary[0]

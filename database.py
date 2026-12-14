@@ -7,7 +7,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 def get_db_connection(database=True):
-    """Establish a direct connection to MySQL database."""
     return pymysql.connect(
         host=Config.DB_HOST,
         port=Config.DB_PORT,
@@ -21,7 +20,6 @@ def get_db_connection(database=True):
 
 @contextmanager
 def get_db_cursor(commit=False):
-    """Context manager for database cursor with automatic rollback/commit."""
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
@@ -36,8 +34,6 @@ def get_db_cursor(commit=False):
         conn.close()
 
 def init_db():
-    """Initialize database and tables according to SRS specification."""
-    # Step 1: Ensure database exists
     conn = get_db_connection(database=False)
     try:
         with conn.cursor() as cursor:
@@ -46,9 +42,7 @@ def init_db():
     finally:
         conn.close()
 
-    # Step 2: Create required tables
     with get_db_cursor(commit=True) as cursor:
-        # Table 1: members
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS members (
             member_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -60,7 +54,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Table 2: monthly_bills
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS monthly_bills (
             bill_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -72,7 +65,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Table 3: expenses
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS expenses (
             expense_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -88,7 +80,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Table 4: bill_allocations
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS bill_allocations (
             allocation_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -101,7 +92,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Table 5: payments
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS payments (
             payment_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -113,7 +103,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Table 6: settings (for UI-08 Settings)
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS settings (
             setting_key VARCHAR(50) PRIMARY KEY,
@@ -121,7 +110,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Table 7: users (Authentication)
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS users (
             user_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -135,7 +123,6 @@ def init_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # Insert default settings if empty
         default_settings = [
             ("room_name", "Phòng 302 - Nhà trọ Bình Minh"),
             ("room_address", "123 Đường Cầu Giấy, Quận Cầu Giấy, Hà Nội"),

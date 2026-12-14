@@ -1,4 +1,3 @@
-# pyrefly: ignore[missing-import]
 from flask import Blueprint, request, jsonify
 from datetime import datetime, date
 from models import create_payment, list_payments, delete_payment

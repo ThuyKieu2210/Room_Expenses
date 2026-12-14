@@ -1,4 +1,3 @@
-# pyrefly: ignore[missing-import]
 from flask import Blueprint, request, jsonify, session
 from models import (
     create_user,
@@ -9,13 +8,11 @@ from models import (
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 
-
 def _serialize_user(user):
     out = dict(user)
     if out.get('created_at'):
         out['created_at'] = out['created_at'].strftime('%Y-%m-%d %H:%M:%S')
     return out
-
 
 def _set_user_session(user):
     session.clear()
@@ -24,7 +21,6 @@ def _set_user_session(user):
     session['full_name'] = user['full_name']
     session['role'] = user.get('role', 'manager')
     session.permanent = True
-
 
 @auth_bp.route('/register', methods=['POST'])
 def register():
@@ -79,7 +75,6 @@ def register():
             "errors": {"server": str(e)},
         }), 500
 
-
 @auth_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json() or {}
@@ -120,7 +115,6 @@ def login():
             "errors": {"server": str(e)},
         }), 500
 
-
 @auth_bp.route('/logout', methods=['POST'])
 def logout():
     session.clear()
@@ -128,7 +122,6 @@ def logout():
         "success": True,
         "message": "Đã đăng xuất thành công",
     }), 200
-
 
 @auth_bp.route('/me', methods=['GET'])
 def me():
@@ -151,7 +144,6 @@ def me():
         "success": True,
         "data": _serialize_user(user),
     }), 200
-
 
 @auth_bp.route('/change-password', methods=['POST'])
 def change_password():
