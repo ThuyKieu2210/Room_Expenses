@@ -1,3 +1,4 @@
+CSS = """
 :root {
   --primary: #4f46e5;
   --primary-hover: #4338ca;
@@ -763,3 +764,4 @@ body {
   font-weight: 700;
   font-size: 13px;
 }
+"""

@@ -5,6 +5,7 @@ import dash_bootstrap_components as dbc
 from models import get_user_by_id
 from ui.layout import build_layout, NAV_ITEMS
 from ui.helpers import make_toast
+from ui.styles import CSS
 from ui.pages import (
     auth,
     dashboard,
@@ -23,7 +24,6 @@ def create_dash_app(flask_app):
         "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
         dbc.themes.BOOTSTRAP,
         "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css",
-        "/static/css/style.css",
     ]
 
     dash_app = dash.Dash(
@@ -33,6 +33,13 @@ def create_dash_app(flask_app):
         external_stylesheets=external_stylesheets,
         suppress_callback_exceptions=True,
         title="Quản lý & Phân tích chi phí sinh hoạt phòng trọ",
+    )
+
+    dash_app.index_string = (
+        "<!DOCTYPE html>\n<html>\n<head>\n"
+        "{%metas%}\n<title>{%title%}</title>\n{%favicon%}\n{%css%}\n"
+        f"<style>{CSS}</style>\n"
+        "</head>\n<body>\n{%app_entry%}\n<footer>\n{%config%}\n{%scripts%}\n{%renderer%}\n</footer>\n</body>\n</html>"
     )
 
     dash_app.layout = build_layout()

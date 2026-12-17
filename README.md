@@ -37,11 +37,9 @@ d:/Room_Expenses/
 │   ├── statistics.py         # API Thống kê & Biểu đồ (/api/statistics, /api/charts/*)
 │   ├── exports.py            # API Xuất báo cáo CSV & Excel (/api/export/*)
 │   └── settings.py           # API Cài đặt phòng trọ (/api/settings)
-├── static/
-│   └── css/
-│       └── style.css         # Toàn bộ giao diện tùy biến, responsive, dark/light theme
 ├── ui/
 │   ├── __init__.py
+│   ├── styles.py             # Toàn bộ CSS giao diện tùy biến, responsive, dark/light theme
 │   ├── helpers.py            # Định dạng tiền/ngày tiếng Việt, badges, stat cards, toast
 │   ├── layout.py             # Sidebar, Top Navbar, Global Month Picker, Theme Toggle
 │   └── pages/                # Các màn hình giao diện thuần Python
