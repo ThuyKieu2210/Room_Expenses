@@ -7,6 +7,8 @@ from models import (
 )
 from ui.helpers import format_currency, format_month, status_badge, stat_card, empty_state, make_toast, is_authenticated
 
+METER_CATEGORIES = ("electricity", "water")
+
 def layout():
     return html.Div([
         html.Div(
@@ -99,9 +101,11 @@ def layout():
                     ], className="mb-3"),
 
                     html.Div(
+                        id="exp-meter-section",
                         className="p-3 mb-3 rounded bg-light border",
+                        style={"display": "none"},
                         children=[
-                            html.Div("Tính theo chỉ số công tơ (Điện / Nước nếu có):", className="small fw-bold text-muted mb-2"),
+                            html.Div(id="exp-meter-title", children="Tính theo chỉ số công tơ:", className="small fw-bold text-muted mb-2"),
                             dbc.Row(
                                 className="g-2",
                                 children=[
@@ -125,8 +129,9 @@ def layout():
                     ),
 
                     html.Div([
-                        dbc.Label("Ghi chú bổ sung", className="form-label-custom"),
-                        dbc.Input(id="exp-note-input", placeholder="Ví dụ: Tiền điện 120 kWh, thay bóng đèn...", className="form-control-custom"),
+                        dbc.Label(id="exp-note-label", children="Ghi chú bổ sung", className="form-label-custom"),
+                        dbc.Input(id="exp-note-input", placeholder="Ví dụ: Thanh toán trước ngày 5...", className="form-control-custom"),
+                        html.Div(id="exp-note-err", className="text-danger small mt-1"),
                     ]),
                 ]),
                 dbc.ModalFooter([
@@ -238,6 +243,37 @@ def register_callbacks(dash_app):
         return badge, cards, table_area
 
     @dash_app.callback(
+        Output("exp-meter-section", "style"),
+        Output("exp-meter-title", "children"),
+        Output("exp-unit-price", "placeholder"),
+        Output("exp-note-label", "children"),
+        Output("exp-note-input", "placeholder"),
+        Input("exp-category-input", "value"),
+    )
+    def toggle_category_fields(cat):
+        meter_style = {"display": "block"} if cat in METER_CATEGORIES else {"display": "none"}
+        if cat == "electricity":
+            meter_title = "Tính theo chỉ số công tơ điện (kWh):"
+            price_ph = "3500"
+        elif cat == "water":
+            meter_title = "Tính theo chỉ số công tơ nước (m³):"
+            price_ph = "15000"
+        else:
+            meter_title = "Tính theo chỉ số công tơ:"
+            price_ph = "0"
+
+        if cat == "other":
+            note_label = ["Đây là khoản chi gì? ", html.Span("*", className="text-danger")]
+            note_ph = "Ví dụ: Tiền rác, Gửi xe, Mua nước uống, Sửa vòi nước..."
+        elif cat in METER_CATEGORIES:
+            note_label = "Ghi chú bổ sung"
+            note_ph = "Ví dụ: Tiền điện 120 kWh..." if cat == "electricity" else "Ví dụ: Tiền nước 8 m³..."
+        else:
+            note_label = "Ghi chú bổ sung"
+            note_ph = "Ví dụ: Thanh toán trước ngày 5..."
+        return meter_style, meter_title, price_ph, note_label, note_ph
+
+    @dash_app.callback(
         Output("exp-proposal-box", "children"),
         Output("exp-proposed-store", "data"),
         Output("exp-reading-err", "children"),
@@ -294,6 +330,7 @@ def register_callbacks(dash_app):
         Output("exp-note-input", "value"),
         Output("exp-category-err", "children"),
         Output("exp-amount-err", "children"),
+        Output("exp-note-err", "children"),
         Output("refresh-trigger", "data", allow_duplicate=True),
         Output("toast-container", "children", allow_duplicate=True),
         Input("btn-open-add-expense", "n_clicks"),
@@ -316,48 +353,56 @@ def register_callbacks(dash_app):
         add_clicks, edit_clicks, _cancel, save_clicks,
         global_month, edit_id, month_val, cat, amount, old_r, new_r, unit_p, note, refresh_val
     ):
+        nu = no_update
         if not is_authenticated():
-            return (no_update,) * 14
+            return (nu,) * 15
         trig = ctx.triggered_id
 
         if trig == "btn-open-add-expense" and add_clicks:
             bill = get_bill_by_month(global_month)
             if bill and bill["status"] == "finalized":
                 return (
-                    False, no_update, None, no_update, no_update, no_update,
-                    no_update, no_update, no_update, no_update, "", "", no_update,
+                    False, nu, None, nu, nu, nu, nu, nu, nu, nu, "", "", "", nu,
                     make_toast('Hóa đơn tháng này đã chốt. Vui lòng mở khóa tại trang "Hóa đơn & Chia tiền" trước.', "warning"),
                 )
-            return True, "Thêm khoản chi mới", None, global_month, "", None, None, None, None, "", "", "", no_update, no_update
+            return True, "Thêm khoản chi mới", None, global_month, "", None, None, None, None, "", "", "", "", nu, nu
 
         if isinstance(trig, dict) and trig.get("type") == "btn-edit-exp":
             if not any(edit_clicks):
-                return (no_update,) * 14
+                return (nu,) * 15
             eid = trig["index"]
             with get_db_cursor() as cursor:
                 cursor.execute("SELECT * FROM expenses WHERE expense_id = %s", (eid,))
                 exp = cursor.fetchone()
             if not exp:
-                return (no_update,) * 14
+                return (nu,) * 15
             return (
                 True, "Sửa khoản chi", eid, global_month,
                 exp["category"], int(round(float(exp["amount"]))),
                 float(exp["old_reading"]) if exp["old_reading"] is not None else None,
                 float(exp["new_reading"]) if exp["new_reading"] is not None else None,
                 int(round(float(exp["unit_price"]))) if exp["unit_price"] is not None else None,
-                exp["note"] or "", "", "", no_update, no_update,
+                exp["note"] or "", "", "", "", nu, nu,
             )
 
         if trig == "btn-cancel-expense":
-            return False, no_update, None, no_update, no_update, no_update, no_update, no_update, no_update, no_update, "", "", no_update, no_update
+            return False, nu, None, nu, nu, nu, nu, nu, nu, nu, "", "", "", nu, nu
 
         if trig == "btn-save-expense" and save_clicks:
+            note = (note or "").strip()
             err_cat = "" if cat else "Vui lòng chọn loại chi phí"
             err_amt = ""
             if amount is None or amount == "" or float(amount) < 0:
                 err_amt = "Số tiền không được để trống hoặc âm"
-            if err_cat or err_amt:
-                return True, no_update, edit_id, no_update, no_update, no_update, no_update, no_update, no_update, no_update, err_cat, err_amt, no_update, no_update
+            err_note = ""
+            if cat == "other" and not note:
+                err_note = "Vui lòng ghi rõ đây là khoản chi gì"
+            if err_cat or err_amt or err_note:
+                return True, nu, edit_id, nu, nu, nu, nu, nu, nu, nu, err_cat, err_amt, err_note, nu, nu
+
+            # Chỉ điện / nước mới lưu chỉ số công tơ
+            if cat not in METER_CATEGORIES:
+                old_r = new_r = unit_p = None
 
             try:
                 if edit_id:
@@ -367,11 +412,11 @@ def register_callbacks(dash_app):
                     bill = get_or_create_bill(month_val or global_month)
                     create_expense(bill["bill_id"], cat, amount, old_r, new_r, unit_p, note)
                     msg = "Thêm khoản chi mới thành công!"
-                return False, no_update, None, global_month, "", None, None, None, None, "", "", "", (refresh_val or 0) + 1, make_toast(msg, "success")
+                return False, nu, None, global_month, "", None, None, None, None, "", "", "", "", (refresh_val or 0) + 1, make_toast(msg, "success")
             except Exception as exc:
-                return True, no_update, edit_id, no_update, no_update, no_update, no_update, no_update, no_update, no_update, "", str(exc), no_update, make_toast(str(exc), "danger")
+                return True, nu, edit_id, nu, nu, nu, nu, nu, nu, nu, "", str(exc), "", nu, make_toast(str(exc), "danger")
 
-        return (no_update,) * 14
+        return (nu,) * 15
 
     @dash_app.callback(
         Output("del-expense-modal", "is_open"),
