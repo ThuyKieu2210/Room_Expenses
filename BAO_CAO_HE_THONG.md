@@ -333,7 +333,7 @@ ngày vào ở  <= ngày cuối tháng
 VÀ (chưa có ngày rời phòng  HOẶC  ngày rời phòng >= ngày đầu tháng)
 ```
 
-Ví dụ: thành viên vào ở ngày 25/09 vẫn được tính trong hóa đơn tháng 9; thành viên rời phòng ngày 31/08 không còn được tính từ tháng 9.
+Ví dụ: thành viên vào ở ngày 25/09 vẫn được tính trong hóa đơn tháng 9 (đóng theo 6 ngày ở, xem mục 5.4); thành viên rời phòng ngày 31/08 không còn được tính từ tháng 9.
 
 ### 5.2. Quản lý chi phí
 
@@ -409,31 +409,46 @@ Khi chốt, hệ thống xóa bảng phân bổ cũ (nếu có), tính lại ph�
 
 **Mở khóa** đưa hóa đơn đã chốt về nháp để điều chỉnh. Hệ thống báo cho người dùng biết hóa đơn đã có bao nhiêu giao dịch thanh toán và tổng số tiền đã thu, để cân nhắc trước khi sửa.
 
-### 5.4. Thuật toán chia tiền dồn số dư
+### 5.4. Thuật toán chia tiền theo số ngày ở
 
-Tổng tiền hóa đơn được chia đều cho N thành viên đủ điều kiện. Vì tiền Việt Nam không có đơn vị lẻ dưới 1 đồng, phép chia không hết sẽ tạo ra phần dư. Hệ thống xử lý như sau:
+Tổng tiền hóa đơn được chia cho các thành viên đủ điều kiện theo **số ngày ở thực tế trong tháng**. Người ở đủ tháng đóng phần đầy đủ; người vào ở hoặc rời phòng giữa tháng chỉ đóng phần tương ứng với số ngày đã ở. Nếu mọi người cùng ở đủ tháng, kết quả giống hệt chia đều.
+
+**Số ngày ở** của một thành viên trong tháng được tính cả ngày vào và ngày rời:
 
 ```text
-1. Làm tròn tổng tiền về số nguyên đồng:     T
-2. Phần chia cơ bản cho mỗi người:           base      = T // N
-3. Số đồng còn dư:                           remainder = T %  N
-4. Sắp thành viên theo mã tăng dần; "remainder" người đầu tiên
-   mỗi người nhận base + 1, những người còn lại nhận base.
-5. Kiểm tra: tổng các phần chia phải bằng đúng T.
+bắt đầu = max(ngày đầu tháng, ngày vào ở)
+kết thúc = min(ngày cuối tháng, ngày rời phòng — nếu chưa rời thì lấy ngày cuối tháng)
+số ngày ở = kết thúc − bắt đầu + 1
 ```
 
-**Ví dụ 1 — chia không hết:** hóa đơn 1.000.001 đ chia 3 người.
+Vì tiền Việt Nam không có đơn vị lẻ dưới 1 đồng, hệ thống làm tròn theo phương pháp **phần dư lớn nhất**:
 
-| Thành viên (theo mã) | Phần cơ bản | Cộng dư | Phải đóng |
-| --- | --- | --- | --- |
-| Thành viên 1 | 333.333 đ | +1 đ | 333.334 đ |
-| Thành viên 2 | 333.333 đ | +1 đ | 333.334 đ |
-| Thành viên 3 | 333.333 đ | 0 đ | 333.333 đ |
-| **Tổng** | | | **1.000.001 đ** |
+```text
+1. Làm tròn tổng tiền về số nguyên đồng:            T
+2. Tổng số ngày ở của mọi thành viên:               D
+3. Phần nguyên của mỗi người (d_i ngày):            base_i = (T × d_i) // D
+4. Số đồng còn dư:                                  T − Σ base_i
+5. Cộng 1 đồng lần lượt cho người có phần lẻ (T × d_i) % D lớn nhất;
+   phần lẻ bằng nhau thì ưu tiên mã thành viên nhỏ hơn.
+6. Kiểm tra: tổng các phần chia phải bằng đúng T.
+```
 
-**Ví dụ 2 — dữ liệu mẫu tháng 8/2026:** tiền phòng 3.000.000 đ, điện 420.000 đ (120 kWh), nước 150.000 đ (6 m³), Internet 100.000 đ, chi khác 50.000 đ. Tổng 3.720.000 đ, có 2 thành viên đang ở, mỗi người đóng 1.860.000 đ.
+**Ví dụ 1 — có người rời phòng giữa tháng:** tháng 9/2026 (30 ngày), tổng 3.000.000 đ. A và B ở cả tháng, C rời phòng ngày 05/09. Tổng số ngày ở D = 30 + 30 + 5 = 65.
 
-Cách làm này bảo đảm ba điều: tổng các phần luôn khớp tuyệt đối với tổng hóa đơn, chênh lệch giữa hai người bất kỳ không quá 1 đồng, và kết quả luôn giống nhau mỗi lần tính lại.
+| Thành viên (theo mã) | Số ngày ở | Phần nguyên | Cộng dư | Phải đóng |
+| --- | --- | --- | --- | --- |
+| A | 30 | 1.384.615 đ | +1 đ | 1.384.616 đ |
+| B | 30 | 1.384.615 đ | 0 đ | 1.384.615 đ |
+| C | 5 | 230.769 đ | 0 đ | 230.769 đ |
+| **Tổng** | **65** | | | **3.000.000 đ** |
+
+A và B có phần lẻ bằng nhau và lớn hơn của C, nên đồng dư thuộc về A vì có mã nhỏ hơn.
+
+**Ví dụ 2 — mọi người ở đủ tháng:** hóa đơn 1.000.001 đ, 3 người ở cả tháng. Kết quả giống chia đều: 333.334 đ, 333.334 đ và 333.333 đ.
+
+Cách làm này bảo đảm ba điều: tổng các phần luôn khớp tuyệt đối với tổng hóa đơn, mỗi người đóng đúng theo thời gian ở (sai khác không quá 1 đồng), và kết quả luôn giống nhau mỗi lần tính lại.
+
+Hóa đơn đã chốt trước khi đổi sang cách chia này giữ nguyên số tiền đã lưu; chỉ khi mở khóa và chốt lại thì hóa đơn mới được tính theo số ngày ở.
 
 ### 5.5. Thanh toán và công nợ
 
@@ -611,7 +626,7 @@ Bộ chọn tháng toàn cục giúp người quản lý chọn tháng một l�
 
 **Chi phí** (`/expenses`). Bảng khoản chi của tháng, lọc theo loại và tìm theo ghi chú. Form thêm/sửa chỉ hiện ô chỉ số cũ, chỉ số mới và đơn giá khi chọn Tiền điện hoặc Tiền nước, kèm dòng gợi ý số tiền tính sẵn. Khi chọn Chi phí khác, form yêu cầu ghi rõ đây là khoản chi gì.
 
-**Hóa đơn & Chia tiền** (`/bills`). Thông tin hóa đơn tháng và trạng thái. Nút “Tính & Xem trước chia tiền” hiện bảng phân bổ trước khi chốt. Nút “Chốt hóa đơn” và “Mở khóa hóa đơn” đều có hộp thoại xác nhận. Nút “In biên lai”.
+**Hóa đơn & Chia tiền** (`/bills`). Thông tin hóa đơn tháng và trạng thái. Nút “Tính & Xem trước chia tiền” hiện bảng phân bổ trước khi chốt, có cột “Số ngày ở” (ví dụ 5/30) cạnh số tiền phải đóng của từng người. Nút “Chốt hóa đơn” và “Mở khóa hóa đơn” đều có hộp thoại xác nhận. Nút “In biên lai”.
 
 **Thanh toán** (`/payments`). Thẻ tổng hợp đã thu, còn thiếu; bảng công nợ từng thành viên với nhãn trạng thái màu. Lọc theo trạng thái, tìm theo tên. Hộp thoại ghi nhận thanh toán có nút “Nộp đủ số còn thiếu” để điền nhanh.
 
@@ -714,7 +729,7 @@ Lưu ý: nếu dùng môi trường ảo (virtualenv), cần cài thư viện v�
 
 **Về nghiệp vụ**
 
-- Chỉ có một cách chia là chia đều. Người ở 1 ngày và người ở cả tháng phải đóng bằng nhau; chưa chia theo số ngày ở hay theo mức sử dụng riêng.
+- Chỉ có một cách chia là chia theo số ngày ở, áp dụng chung cho mọi khoản chi. Chưa tách riêng tiền điện, nước theo mức sử dụng của từng người, và chưa cho chọn cách chia khác cho từng loại chi phí.
 - Chỉ quản lý một phòng. Mọi tài khoản đăng nhập đều thấy cùng một bộ dữ liệu, chưa có phân quyền giữa người quản lý và thành viên.
 - Mở khóa hóa đơn đã có thanh toán rồi chốt lại có thể làm số tiền phải đóng thay đổi so với số đã thu; hệ thống chỉ cảnh báo, chưa tự đối soát.
 
@@ -730,7 +745,7 @@ Lưu ý: nếu dùng môi trường ảo (virtualenv), cần cài thư viện v�
 
 ### 13.2. Hướng phát triển
 
-1. **Chia tiền linh hoạt:** chia theo số ngày ở thực tế, hoặc tách riêng tiền điện, nước theo mức dùng của từng người.
+1. **Chia tiền linh hoạt:** cho chọn cách chia riêng cho từng loại chi phí, hoặc tách tiền điện, nước theo mức dùng của từng người.
 2. **Làm sạch cấu hình:** gỡ `.env` và `__pycache__` khỏi Git, đổi `SECRET_KEY` và mật khẩu cơ sở dữ liệu, tắt debug khi triển khai.
 3. **Nhiều phòng và phân quyền:** cho phép quản lý nhiều phòng; tài khoản thành viên chỉ xem được công nợ của chính mình.
 4. **Nhắc nợ và thanh toán:** gửi nhắc nợ tự động qua email hoặc Zalo; sinh mã QR chuyển khoản theo đúng số tiền còn thiếu.
@@ -742,6 +757,6 @@ Lưu ý: nếu dùng môi trường ảo (virtualenv), cần cài thư viện v�
 
 Room Expenses đáp ứng đầy đủ các yêu cầu cốt lõi của đề tài: quản lý thành viên, ghi nhận chi phí theo tháng, chia tiền chính xác đến từng đồng, theo dõi thanh toán và công nợ, thống kê bằng NumPy, Pandas và trực quan hóa bằng Matplotlib, Plotly.
 
-Kiến trúc một máy chủ với tầng nghiệp vụ dùng chung giúp giao diện và REST API luôn nhất quán. Thuật toán dồn số dư giải quyết triệt để vấn đề lệch tiền khi chia, và bộ kiểm thử tự động bao phủ 7 nhóm chức năng chính đều đạt.
+Kiến trúc một máy chủ với tầng nghiệp vụ dùng chung giúp giao diện và REST API luôn nhất quán. Thuật toán chia theo số ngày ở với làm tròn phần dư lớn nhất giúp chia tiền công bằng và không lệch đồng nào, và bộ kiểm thử tự động bao phủ 7 nhóm chức năng chính đều đạt.
 
-Hệ thống phù hợp cho một phòng trọ do một người quản lý. Để dùng rộng hơn, các bước ưu tiên là làm sạch cấu hình bảo mật, bổ sung cách chia tiền theo số ngày ở và hỗ trợ nhiều phòng với phân quyền.
+Hệ thống phù hợp cho một phòng trọ do một người quản lý. Để dùng rộng hơn, các bước ưu tiên là làm sạch cấu hình bảo mật, cho chọn cách chia riêng theo loại chi phí và hỗ trợ nhiều phòng với phân quyền.

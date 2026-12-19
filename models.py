@@ -349,6 +349,24 @@ def delete_expense(expense_id):
     update_bill_total(expense['bill_id'])
     return True
 
+def _to_date(value):
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
+
+def days_stayed_in_month(member, month_str):
+    """Số ngày thành viên ở trong tháng (tính cả ngày vào và ngày rời)."""
+    first_day, last_day = parse_month_range(month_str)
+    move_in = _to_date(member.get('move_in_date')) or first_day
+    move_out = _to_date(member.get('move_out_date')) or last_day
+    start = max(first_day, move_in)
+    end = min(last_day, move_out)
+    return max((end - start).days + 1, 0)
+
 def calculate_equal_split(total_amount, eligible_members):
     n = len(eligible_members)
     if n == 0:
@@ -375,6 +393,51 @@ def calculate_equal_split(total_amount, eligible_members):
     assert running_sum == total_int, f"Allocation sum {running_sum} != total {total_int}"
     return allocations
 
+def calculate_prorated_split(total_amount, eligible_members, month_str):
+    """Chia tổng tiền theo số ngày ở trong tháng của từng thành viên.
+
+    Làm tròn đến đồng theo phương pháp phần dư lớn nhất: mỗi người nhận phần
+    nguyên trước, số đồng còn lại cộng cho người có phần lẻ lớn nhất (bằng nhau
+    thì ưu tiên mã thành viên nhỏ hơn). Tổng phân bổ luôn đúng bằng tổng tiền.
+    """
+    if not eligible_members:
+        raise ValueError("Không có thành viên đủ điều kiện để chia tiền trong tháng này")
+
+    _, last_day = parse_month_range(month_str)
+    days_in_month = last_day.day
+    sorted_members = sorted(eligible_members, key=lambda m: m['member_id'])
+    days = [days_stayed_in_month(m, month_str) for m in sorted_members]
+    total_days = sum(days)
+    if total_days == 0:
+        raise ValueError("Không có thành viên đủ điều kiện để chia tiền trong tháng này")
+
+    total_int = int(round(float(total_amount)))
+    bases = []
+    fractions = []
+    for d in days:
+        q, r = divmod(total_int * d, total_days)
+        bases.append(q)
+        fractions.append(r)
+
+    leftover = total_int - sum(bases)
+    order = sorted(range(len(sorted_members)), key=lambda i: (-fractions[i], sorted_members[i]['member_id']))
+    for i in order[:leftover]:
+        bases[i] += 1
+
+    allocations = []
+    for member, d, amount in zip(sorted_members, days, bases):
+        allocations.append({
+            "member_id": member['member_id'],
+            "full_name": member['full_name'],
+            "phone": member.get('phone', ''),
+            "days_stayed": d,
+            "days_in_month": days_in_month,
+            "amount_due": Decimal(str(amount))
+        })
+
+    assert sum(bases) == total_int, f"Allocation sum {sum(bases)} != total {total_int}"
+    return allocations
+
 def preview_or_calculate_bill(bill_id, save=False):
     bill = get_bill_by_id(bill_id)
     if not bill:
@@ -386,7 +449,7 @@ def preview_or_calculate_bill(bill_id, save=False):
         raise ValueError(f"Không có thành viên đủ điều kiện ở trong tháng {bill['billing_month'].strftime('%m/%Y')}")
 
     total = update_bill_total(bill_id)
-    allocations = calculate_equal_split(total, eligible_members)
+    allocations = calculate_prorated_split(total, eligible_members, month_str)
 
     if save and bill['status'] == 'draft':
         with get_db_cursor(commit=True) as cursor:
@@ -426,7 +489,7 @@ def finalize_bill(bill_id):
     if not eligible_members:
         raise ValueError(f"Không có thành viên đủ điều kiện để chốt hóa đơn tháng {bill['billing_month'].strftime('%m/%Y')}")
 
-    allocations = calculate_equal_split(total, eligible_members)
+    allocations = calculate_prorated_split(total, eligible_members, month_str)
 
     conn = get_db_connection()
     try:

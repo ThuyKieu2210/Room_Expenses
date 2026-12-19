@@ -1,9 +1,10 @@
+import calendar
 from dash import html, dcc, Input, Output, State, ctx, no_update
 import dash_bootstrap_components as dbc
 from models import (
     get_bill_by_month, get_or_create_bill, get_expenses_by_bill,
     get_bill_allocations_with_payments, get_eligible_members_for_month,
-    preview_or_calculate_bill, finalize_bill, unlock_bill
+    preview_or_calculate_bill, finalize_bill, unlock_bill, days_stayed_in_month
 )
 from ui.helpers import format_currency, format_month, status_badge, empty_state, make_toast, is_authenticated
 
@@ -132,7 +133,7 @@ def register_callbacks(dash_app):
                     dbc.Col([
                         html.Div("Số thành viên được tính phí", className="text-muted small mb-1"),
                         html.Div(f"{len(eligible)} người", className="h5 fw-bold m-0"),
-                        html.Div(["Phương pháp: ", html.Strong("Chia đều (Làm tròn chính xác 100%)")], className="small text-muted mt-1"),
+                        html.Div(["Phương pháp: ", html.Strong("Chia theo số ngày ở trong tháng")], className="small text-muted mt-1"),
                     ], xs=12, md=4),
                 ],
             ),
@@ -189,6 +190,8 @@ def register_callbacks(dash_app):
         if not allocations:
             alloc_table = empty_state("bi-people", "Chưa có dữ liệu phân bổ chia tiền")
         else:
+            days_map = {m["member_id"]: days_stayed_in_month(m, month) for m in eligible}
+            _, days_in_month = calendar.monthrange(int(month[:4]), int(month[5:7]))
             alloc_rows = [
                 html.Tr([
                     html.Td(html.Div([
@@ -198,6 +201,10 @@ def register_callbacks(dash_app):
                             html.Div(a["phone"], className="small text-muted") if a.get("phone") else None,
                         ]),
                     ], className="d-flex align-items-center gap-2")),
+                    html.Td(
+                        f"{days_map[a['member_id']]}/{days_in_month}" if a["member_id"] in days_map else "—",
+                        className="text-end text-muted",
+                    ),
                     html.Td(html.Strong(format_currency(a["amount_due"])), className="text-end"),
                     html.Td(format_currency(a["amount_paid"]), className="text-end text-success"),
                     html.Td(html.Strong(format_currency(a["amount_remaining"])), className="text-end text-danger"),
@@ -211,7 +218,8 @@ def register_callbacks(dash_app):
                     className="table-custom",
                     children=[
                         html.Thead(html.Tr([
-                            html.Th("Thành viên"), html.Th("Phải đóng", className="text-end"),
+                            html.Th("Thành viên"), html.Th("Số ngày ở", className="text-end"),
+                            html.Th("Phải đóng", className="text-end"),
                             html.Th("Đã đóng", className="text-end"), html.Th("Còn thiếu", className="text-end"),
                             html.Th("Trạng thái")
                         ])),
@@ -259,7 +267,7 @@ def register_callbacks(dash_app):
         try:
             bill = get_or_create_bill(month)
             preview_or_calculate_bill(bill["bill_id"], save=True)
-            return (refresh_val or 0) + 1, make_toast("Đã tính toán phân bổ chia đều tiền phòng thành công!", "success")
+            return (refresh_val or 0) + 1, make_toast("Đã tính toán phân bổ tiền theo số ngày ở thành công!", "success")
         except Exception as exc:
             return no_update, make_toast(str(exc), "danger")
 

@@ -77,7 +77,7 @@ def register_callbacks(dash_app):
             children=[
                 dbc.Col(stat_card("Tổng chi phí tháng", total_str, "Hóa đơn tháng đang chọn", "bi-cash-stack", "primary"), xs=12, sm=6, xl=3),
                 dbc.Col(stat_card("Số thành viên tính phí", members_str, "Đang ở trong phòng", "bi-people-fill", "success"), xs=12, sm=6, xl=3),
-                dbc.Col(stat_card("Bình quân / người", avg_str, "Chia đều theo quy tắc", "bi-calculator", "warning"), xs=12, sm=6, xl=3),
+                dbc.Col(stat_card("Bình quân / người", avg_str, "Tổng chi / số người", "bi-calculator", "warning"), xs=12, sm=6, xl=3),
                 dbc.Col(stat_card("Còn phải thu", debt_str, "Tổng công nợ chưa đóng", "bi-exclamation-diamond-fill", "danger"), xs=12, sm=6, xl=3),
             ],
         )

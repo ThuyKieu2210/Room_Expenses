@@ -81,7 +81,7 @@ def layout():
                             html.Div([html.I(className="bi bi-sliders text-info me-2"), "Quy tắc hệ thống"], className="card-title-text mb-3"),
                             html.Div([
                                 dbc.Label("Quy tắc chia tiền", className="form-label-custom"),
-                                dbc.Input(value="Chia đều cho các thành viên đủ điều kiện", readonly=True, className="form-control-custom bg-light"),
+                                dbc.Input(value="Chia theo số ngày ở trong tháng của từng thành viên", readonly=True, className="form-control-custom bg-light"),
                             ], className="mb-3"),
                             html.Div([
                                 dbc.Label("Đơn vị tiền tệ", className="form-label-custom"),

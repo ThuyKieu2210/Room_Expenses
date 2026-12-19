@@ -11,7 +11,8 @@ from database import get_db_cursor
 from models import (
     create_member, get_members, update_member, delete_member,
     get_or_create_bill, create_expense, update_expense, delete_expense,
-    calculate_equal_split, finalize_bill, unlock_bill,
+    calculate_equal_split, calculate_prorated_split, days_stayed_in_month,
+    finalize_bill, unlock_bill,
     create_payment, list_payments, get_bill_allocations_with_payments
 )
 from analytics import get_statistics_data
@@ -86,6 +87,31 @@ def test_group3_splitting_algorithm():
 
     with pytest.raises(ValueError, match="Không có thành viên đủ điều kiện"):
         calculate_equal_split(1000000, [])
+
+def test_group3b_prorated_split():
+    # Tháng 9/2026 có 30 ngày; C rời phòng ngày 05/09 -> ở 5 ngày
+    members = [
+        {'member_id': 1, 'full_name': 'A', 'move_in_date': date(2026, 1, 1), 'move_out_date': None},
+        {'member_id': 2, 'full_name': 'B', 'move_in_date': date(2026, 1, 1), 'move_out_date': None},
+        {'member_id': 3, 'full_name': 'C', 'move_in_date': date(2026, 1, 1), 'move_out_date': date(2026, 9, 5)},
+    ]
+    assert days_stayed_in_month(members[2], "2026-09") == 5
+    alloc = calculate_prorated_split(3000000, members, "2026-09")
+    assert [a['days_stayed'] for a in alloc] == [30, 30, 5]
+    assert [a['amount_due'] for a in alloc] == [Decimal("1384616"), Decimal("1384615"), Decimal("230769")]
+    assert sum(a['amount_due'] for a in alloc) == Decimal("3000000")
+
+    # Vào ở giữa tháng: vào ngày 21/09 -> ở 10 ngày
+    newcomer = {'member_id': 4, 'full_name': 'D', 'move_in_date': date(2026, 9, 21), 'move_out_date': None}
+    assert days_stayed_in_month(newcomer, "2026-09") == 10
+
+    # Ai cũng ở đủ tháng -> giống chia đều
+    full = [{'member_id': i, 'full_name': str(i), 'move_in_date': date(2026, 1, 1), 'move_out_date': None} for i in (3, 1, 2)]
+    assert [a['amount_due'] for a in calculate_prorated_split(1000000, full, "2026-09")] == \
+        [Decimal("333334"), Decimal("333333"), Decimal("333333")]
+
+    with pytest.raises(ValueError, match="Không có thành viên đủ điều kiện"):
+        calculate_prorated_split(1000000, [], "2026-09")
 
 def test_group4_payment_rules():
     bill = get_or_create_bill("2026-10")
