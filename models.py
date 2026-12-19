@@ -359,7 +359,6 @@ def _to_date(value):
     return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
 
 def days_stayed_in_month(member, month_str):
-    """Số ngày thành viên ở trong tháng (tính cả ngày vào và ngày rời)."""
     first_day, last_day = parse_month_range(month_str)
     move_in = _to_date(member.get('move_in_date')) or first_day
     move_out = _to_date(member.get('move_out_date')) or last_day
@@ -394,12 +393,6 @@ def calculate_equal_split(total_amount, eligible_members):
     return allocations
 
 def calculate_prorated_split(total_amount, eligible_members, month_str):
-    """Chia tổng tiền theo số ngày ở trong tháng của từng thành viên.
-
-    Làm tròn đến đồng theo phương pháp phần dư lớn nhất: mỗi người nhận phần
-    nguyên trước, số đồng còn lại cộng cho người có phần lẻ lớn nhất (bằng nhau
-    thì ưu tiên mã thành viên nhỏ hơn). Tổng phân bổ luôn đúng bằng tổng tiền.
-    """
     if not eligible_members:
         raise ValueError("Không có thành viên đủ điều kiện để chia tiền trong tháng này")
 
@@ -589,6 +582,15 @@ def get_bill_allocations_with_payments(bill_id):
                 })
         except Exception:
             return []
+    elif rows and bill['status'] == 'draft':
+        try:
+            preview = preview_or_calculate_bill(bill_id, save=False)
+            fresh = {item['member_id']: item['amount_due'] for item in preview['allocations']}
+            for r in rows:
+                if r['member_id'] in fresh:
+                    r['amount_due'] = fresh[r['member_id']]
+        except Exception:
+            pass
 
     for r in rows:
         amount_due = r['amount_due']

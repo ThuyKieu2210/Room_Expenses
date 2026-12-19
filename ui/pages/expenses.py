@@ -400,7 +400,6 @@ def register_callbacks(dash_app):
             if err_cat or err_amt or err_note:
                 return True, nu, edit_id, nu, nu, nu, nu, nu, nu, nu, err_cat, err_amt, err_note, nu, nu
 
-            # Chỉ điện / nước mới lưu chỉ số công tơ
             if cat not in METER_CATEGORIES:
                 old_r = new_r = unit_p = None
 

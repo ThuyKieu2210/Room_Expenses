@@ -407,6 +407,8 @@ Hóa đơn tháng có ba trạng thái:
 
 Khi chốt, hệ thống xóa bảng phân bổ cũ (nếu có), tính lại phân bổ theo danh sách thành viên hiện tại, ghi thời điểm chốt và chuyển trạng thái, tất cả trong một transaction.
 
+**Số tiền hiển thị khi còn nháp.** Với hóa đơn nháp, bảng phân bổ đã lưu chỉ là bản xem trước và có thể đã cũ, ví dụ khi khoản chi hoặc ngày vào ở, ngày rời phòng thay đổi sau lần bấm “Tính & Xem trước”. Vì vậy trang hóa đơn và trang thanh toán luôn tính lại số tiền phải đóng theo dữ liệu hiện tại để hiển thị. Hóa đơn đã chốt thì luôn hiện đúng số tiền đã lưu lúc chốt.
+
 **Mở khóa** đưa hóa đơn đã chốt về nháp để điều chỉnh. Hệ thống báo cho người dùng biết hóa đơn đã có bao nhiêu giao dịch thanh toán và tổng số tiền đã thu, để cân nhắc trước khi sửa.
 
 ### 5.4. Thuật toán chia tiền theo số ngày ở
@@ -448,7 +450,7 @@ A và B có phần lẻ bằng nhau và lớn hơn của C, nên đồng dư thu
 
 Cách làm này bảo đảm ba điều: tổng các phần luôn khớp tuyệt đối với tổng hóa đơn, mỗi người đóng đúng theo thời gian ở (sai khác không quá 1 đồng), và kết quả luôn giống nhau mỗi lần tính lại.
 
-Hóa đơn đã chốt trước khi đổi sang cách chia này giữ nguyên số tiền đã lưu; chỉ khi mở khóa và chốt lại thì hóa đơn mới được tính theo số ngày ở.
+Hóa đơn đã chốt trước khi đổi sang cách chia này giữ nguyên số tiền đã lưu; chỉ khi mở khóa và chốt lại thì hóa đơn mới được tính theo số ngày ở. Hóa đơn còn nháp thì hiện ngay số tiền theo số ngày ở (xem mục 5.3), kể cả khi trước đó đã lưu bản xem trước theo cách chia đều.
 
 ### 5.5. Thanh toán và công nợ
 
